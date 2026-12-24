@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -48,6 +49,24 @@ export function AdminSidebar({ collapsed, setCollapsed, mobileOpen, setMobileOpe
   const { cms } = useCMS();
   const { admissions } = useAdmissions();
   const newCount = admissions.filter((a) => a.status === "New").length;
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname, setMobileOpen]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e) => {
+      if (e.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [mobileOpen, setMobileOpen]);
 
   const renderLinks = (isMobile = false) => (
     <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
@@ -122,9 +141,9 @@ export function AdminSidebar({ collapsed, setCollapsed, mobileOpen, setMobileOpe
 
   return (
     <>
-      {/* Desktop Sidebar — Clean Light White */}
+      {/* Desktop Sidebar — Fixed/Sticky, Clean Light White */}
       <aside
-        className={`hidden lg:flex flex-col bg-white text-slate-800 border-r border-slate-200/90 shadow-sm transition-all duration-200 shrink-0 ${
+        className={`hidden lg:flex lg:sticky lg:top-0 lg:h-screen flex-col bg-white text-slate-800 border-r border-slate-200/90 shadow-sm transition-all duration-200 shrink-0 ${
           collapsed ? "w-[76px]" : "w-64"
         }`}
       >
@@ -160,14 +179,14 @@ export function AdminSidebar({ collapsed, setCollapsed, mobileOpen, setMobileOpe
         {renderFooter(false)}
       </aside>
 
-      {/* Mobile Drawer — Clean Light White */}
+      {/* Mobile Drawer — Fixed Full Height, Clean Light White */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div className="fixed inset-0 z-50 lg:hidden flex h-dvh">
           <div
             className="fixed inset-0 bg-slate-900/35 backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative w-72 max-w-[85vw] bg-white text-slate-800 flex flex-col z-10 shadow-2xl border-r border-slate-200">
+          <aside className="relative h-full w-72 max-w-[85vw] bg-white text-slate-800 flex flex-col z-10 shadow-2xl border-r border-slate-200">
             <div className="h-16 px-4 flex items-center justify-between border-b border-slate-200 bg-gradient-to-r from-rose-50/70 to-white">
               <div className="flex items-center gap-2.5">
                 <LogoMark logoUrl={cms.header.logoUrl} name={cms.header.academyName} size={34} />
