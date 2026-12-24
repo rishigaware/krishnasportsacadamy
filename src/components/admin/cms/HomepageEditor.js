@@ -7,7 +7,7 @@ import { ImageUploadField } from "@/components/common/ImageUploadField";
 import { generateId } from "@/utils/formatters";
 
 export function HomepageEditor() {
-  const { cms, updateSection } = useCMS();
+  const { cms, persist } = useCMS();
   const { showToast } = useToast();
 
   const [hero, setHero] = useState(cms.hero);
@@ -47,10 +47,65 @@ export function HomepageEditor() {
     ]);
   };
 
+  const ICON_CHOICES = [
+    "ShieldCheck", "Award", "Users", "Flame", "Zap", "Shield",
+    "Brain", "Heart", "Trophy", "Clock", "Star", "Target", "Dumbbell", "CheckCircle2",
+  ];
+
+  const updateHeroStat = (idx, patch) => {
+    setHero((h) => ({
+      ...h,
+      stats: (h.stats || []).map((st, i) => (i === idx ? { ...st, ...patch } : st)),
+    }));
+  };
+
+  const addHeroStat = () => {
+    setHero((h) => ({
+      ...h,
+      stats: [...(h.stats || []), { id: generateId("hs"), value: "100+", label: "New Metric" }],
+    }));
+  };
+
+  const removeHeroStat = (idx) => {
+    setHero((h) => ({
+      ...h,
+      stats: (h.stats || []).filter((_, i) => i !== idx),
+    }));
+  };
+
+  const updateSectionItem = (secIdx, itemIdx, patch) => {
+    setSections((prev) =>
+      prev.map((s, i) =>
+        i !== secIdx
+          ? s
+          : { ...s, items: (s.items || []).map((it, j) => (j === itemIdx ? { ...it, ...patch } : it)) }
+      )
+    );
+  };
+
+  const addSectionItem = (secIdx, template) => {
+    setSections((prev) =>
+      prev.map((s, i) =>
+        i !== secIdx ? s : { ...s, items: [...(s.items || []), { id: generateId("item"), ...template }] }
+      )
+    );
+  };
+
+  const removeSectionItem = (secIdx, itemIdx) => {
+    setSections((prev) =>
+      prev.map((s, i) =>
+        i !== secIdx ? s : { ...s, items: (s.items || []).filter((_, j) => j !== itemIdx) }
+      )
+    );
+  };
+
   const handleSaveAll = async () => {
-    await updateSection("hero", hero);
-    await updateSection("homeSections", sections);
-    showToast("Homepage hero & sections saved and published!", "success");
+    try {
+      await persist({ ...cms, hero, homeSections: sections });
+      showToast("Homepage hero, stats & sections saved live!", "success");
+    } catch (err) {
+      showToast(err.message || "Failed to save homepage.", "error");
+    }
   };
 
   return (
@@ -93,6 +148,15 @@ export function HomepageEditor() {
               type="text"
               value={hero.academyName || ""}
               onChange={(e) => setHero((h) => ({ ...h, academyName: e.target.value }))}
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Hero Tagline</label>
+            <input
+              type="text"
+              value={hero.tagline || ""}
+              onChange={(e) => setHero((h) => ({ ...h, tagline: e.target.value }))}
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
             />
           </div>
@@ -158,6 +222,49 @@ export function HomepageEditor() {
               onChange={(e) => setHero((h) => ({ ...h, secondaryCtaLink: e.target.value }))}
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
             />
+          </div>
+        </div>
+
+        {/* Hero Stats */}
+        <div className="pt-3 border-t border-slate-200 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
+              Hero Highlight Stats ({(hero.stats || []).length})
+            </label>
+            <button
+              type="button"
+              onClick={addHeroStat}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold hover:bg-slate-50"
+            >
+              <Plus className="w-3.5 h-3.5" /> Add Stat
+            </button>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-2">
+            {(hero.stats || []).map((st, idx) => (
+              <div key={st.id} className="flex items-center gap-2 bg-white p-2 rounded-lg border border-slate-200">
+                <input
+                  type="text"
+                  value={st.value}
+                  placeholder="1,400+"
+                  onChange={(e) => updateHeroStat(idx, { value: e.target.value })}
+                  className="w-24 rounded border border-slate-300 px-2 py-1 text-sm font-bold"
+                />
+                <input
+                  type="text"
+                  value={st.label}
+                  placeholder="Students Trained"
+                  onChange={(e) => updateHeroStat(idx, { label: e.target.value })}
+                  className="flex-1 min-w-0 rounded border border-slate-300 px-2 py-1 text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => removeHeroStat(idx)}
+                  className="p-1 text-rose-600 hover:bg-rose-50 rounded"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
           </div>
         </div>
       </div>
@@ -292,6 +399,107 @@ export function HomepageEditor() {
                       />
                     </div>
                   </>
+                )}
+                {(sec.type === "whyChooseUs" || sec.type === "benefits") && (
+                  <div className="sm:col-span-2 pt-3 border-t border-slate-100 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                        Cards / Items ({(sec.items || []).length})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          addSectionItem(idx, { icon: "Award", title: "New Feature", text: "Describe this highlight." })
+                        }
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-300 bg-white text-xs font-semibold hover:bg-slate-50"
+                      >
+                        <Plus className="w-3 h-3" /> Add Item
+                      </button>
+                    </div>
+                    <div className="space-y-2">
+                      {(sec.items || []).map((item, iIdx) => (
+                        <div key={item.id || iIdx} className="grid sm:grid-cols-12 gap-2 items-start bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                          <select
+                            value={item.icon || "Award"}
+                            onChange={(e) => updateSectionItem(idx, iIdx, { icon: e.target.value })}
+                            className="sm:col-span-3 rounded border border-slate-300 bg-white px-2 py-1.5 text-xs"
+                          >
+                            {ICON_CHOICES.map((ic) => (
+                              <option key={ic} value={ic}>{ic}</option>
+                            ))}
+                          </select>
+                          <input
+                            type="text"
+                            value={item.title || ""}
+                            placeholder="Title"
+                            onChange={(e) => updateSectionItem(idx, iIdx, { title: e.target.value })}
+                            className="sm:col-span-4 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold"
+                          />
+                          <input
+                            type="text"
+                            value={item.text || ""}
+                            placeholder="Description"
+                            onChange={(e) => updateSectionItem(idx, iIdx, { text: e.target.value })}
+                            className="sm:col-span-4 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => removeSectionItem(idx, iIdx)}
+                            className="sm:col-span-1 p-1.5 text-rose-600 hover:bg-rose-50 rounded justify-self-end"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {sec.type === "faq" && (
+                  <div className="sm:col-span-2 pt-3 border-t border-slate-100 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                        FAQ Questions ({(sec.items || []).length})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          addSectionItem(idx, { question: "New question?", answer: "Write the answer here." })
+                        }
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-300 bg-white text-xs font-semibold hover:bg-slate-50"
+                      >
+                        <Plus className="w-3 h-3" /> Add FAQ
+                      </button>
+                    </div>
+                    <div className="space-y-2">
+                      {(sec.items || []).map((faq, fIdx) => (
+                        <div key={faq.id || fIdx} className="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2">
+                          <div className="flex gap-2">
+                            <input
+                              type="text"
+                              value={faq.question || ""}
+                              placeholder="Question"
+                              onChange={(e) => updateSectionItem(idx, fIdx, { question: e.target.value })}
+                              className="flex-1 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => removeSectionItem(idx, fIdx)}
+                              className="p-1.5 text-rose-600 hover:bg-rose-50 rounded"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                          <textarea
+                            rows={2}
+                            value={faq.answer || ""}
+                            placeholder="Answer"
+                            onChange={(e) => updateSectionItem(idx, fIdx, { answer: e.target.value })}
+                            className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 )}
               </div>
             </div>

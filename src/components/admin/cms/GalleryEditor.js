@@ -100,6 +100,39 @@ export function GalleryEditor() {
         </button>
       </div>
 
+      {/* Page Banner */}
+      <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">Gallery Page Hero Banner</h4>
+        <ImageUploadField
+          label="Hero Background Image"
+          value={gallery.heroImage || "/images/tournament-victory.jpg"}
+          onChange={(val) => setGallery((g) => ({ ...g, heroImage: val }))}
+        />
+        <div className="grid sm:grid-cols-2 gap-3">
+          <input
+            type="text"
+            value={gallery.eyebrow || ""}
+            placeholder="Eyebrow (e.g. Photo & Video Archive)"
+            onChange={(e) => setGallery((g) => ({ ...g, eyebrow: e.target.value }))}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
+          />
+          <input
+            type="text"
+            value={gallery.heroTitle || ""}
+            placeholder="Hero Title (e.g. Inside The Dojo)"
+            onChange={(e) => setGallery((g) => ({ ...g, heroTitle: e.target.value }))}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold"
+          />
+          <input
+            type="text"
+            value={gallery.heroSubtitle || ""}
+            placeholder="Hero Subtitle"
+            onChange={(e) => setGallery((g) => ({ ...g, heroSubtitle: e.target.value }))}
+            className="sm:col-span-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
+          />
+        </div>
+      </div>
+
       {/* Categories */}
       <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
         <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">Categories</h4>
@@ -226,42 +259,49 @@ export function GalleryEditor() {
         </div>
         <div className="space-y-2.5">
           {(gallery.videos || []).map((vid, idx) => (
-            <div key={vid.id} className="grid sm:grid-cols-12 gap-2 items-center bg-slate-50 p-3 rounded-lg border border-slate-200">
-              <input
-                type="text"
-                value={vid.title}
-                onChange={(e) => updateVideo(idx, { title: e.target.value })}
-                placeholder="Video title"
-                className="sm:col-span-4 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
+            <div key={vid.id} className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-3">
+              <div className="grid sm:grid-cols-12 gap-2 items-center">
+                <input
+                  type="text"
+                  value={vid.title}
+                  onChange={(e) => updateVideo(idx, { title: e.target.value })}
+                  placeholder="Video title"
+                  className="sm:col-span-4 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
+                />
+                <input
+                  type="text"
+                  value={vid.url}
+                  onChange={(e) => updateVideo(idx, { url: e.target.value })}
+                  placeholder="YouTube / video URL"
+                  className="sm:col-span-4 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono"
+                />
+                <input
+                  type="text"
+                  value={vid.duration}
+                  onChange={(e) => updateVideo(idx, { duration: e.target.value })}
+                  placeholder="03:00"
+                  className="sm:col-span-1 rounded border border-slate-300 bg-white px-2 py-1.5 text-xs"
+                />
+                <input
+                  type="text"
+                  value={vid.category}
+                  onChange={(e) => updateVideo(idx, { category: e.target.value })}
+                  placeholder="Category"
+                  className="sm:col-span-2 rounded border border-slate-300 bg-white px-2 py-1.5 text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => setGallery((g) => ({ ...g, videos: g.videos.filter((_, i) => i !== idx) }))}
+                  className="sm:col-span-1 p-1.5 rounded text-rose-600 hover:bg-rose-50 justify-self-end"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+              <ImageUploadField
+                label="Video Thumbnail"
+                value={vid.thumbnail || ""}
+                onChange={(val) => updateVideo(idx, { thumbnail: val })}
               />
-              <input
-                type="text"
-                value={vid.url}
-                onChange={(e) => updateVideo(idx, { url: e.target.value })}
-                placeholder="YouTube / video URL"
-                className="sm:col-span-4 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-mono"
-              />
-              <input
-                type="text"
-                value={vid.duration}
-                onChange={(e) => updateVideo(idx, { duration: e.target.value })}
-                placeholder="03:00"
-                className="sm:col-span-2 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
-              />
-              <input
-                type="text"
-                value={vid.category}
-                onChange={(e) => updateVideo(idx, { category: e.target.value })}
-                placeholder="Category"
-                className="sm:col-span-1 rounded border border-slate-300 bg-white px-2 py-1.5 text-xs"
-              />
-              <button
-                type="button"
-                onClick={() => setGallery((g) => ({ ...g, videos: g.videos.filter((_, i) => i !== idx) }))}
-                className="sm:col-span-1 p-1.5 rounded text-rose-600 hover:bg-rose-50 justify-self-end"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
             </div>
           ))}
         </div>

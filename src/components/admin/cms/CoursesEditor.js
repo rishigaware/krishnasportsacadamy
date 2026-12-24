@@ -7,9 +7,18 @@ import { ImageUploadField } from "@/components/common/ImageUploadField";
 import { generateId } from "@/utils/formatters";
 
 export function CoursesEditor() {
-  const { cms, updateSection } = useCMS();
+  const { cms, persist } = useCMS();
   const { showToast } = useToast();
   const [courses, setCourses] = useState(cms.courses || []);
+  const [pageHero, setPageHero] = useState(
+    cms.coursesPage || {
+      eyebrow: "Training Programs",
+      heroTitle: "Karate & Taekwondo Courses",
+      heroSubtitle:
+        "Transparent batch timings, age-appropriate curriculum, certified belt grading, and flexible fee plans built for lasting mastery.",
+      heroImage: "/images/taekwondo-class.jpg",
+    }
+  );
 
   const updateCourse = (idx, patch) => {
     setCourses((prev) => prev.map((c, i) => (i === idx ? { ...c, ...patch } : c)));
@@ -45,8 +54,12 @@ export function CoursesEditor() {
   };
 
   const handleSave = async () => {
-    await updateSection("courses", courses);
-    showToast("Courses saved and updated on public site!", "success");
+    try {
+      await persist({ ...cms, courses, coursesPage: pageHero });
+      showToast("Courses & page banner saved live!", "success");
+    } catch (err) {
+      showToast(err.message || "Failed to save courses.", "error");
+    }
   };
 
   return (
@@ -71,6 +84,39 @@ export function CoursesEditor() {
           >
             <Save className="w-4 h-4" /> Save Courses
           </button>
+        </div>
+      </div>
+
+      {/* Courses Page Hero Banner */}
+      <div className="bg-slate-50 rounded-xl border border-slate-200 p-4 space-y-3">
+        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">Courses Page Hero Banner</h4>
+        <ImageUploadField
+          label="Hero Background Image"
+          value={pageHero.heroImage || ""}
+          onChange={(heroImage) => setPageHero((p) => ({ ...p, heroImage }))}
+        />
+        <div className="grid sm:grid-cols-2 gap-3">
+          <input
+            type="text"
+            value={pageHero.eyebrow || ""}
+            placeholder="Eyebrow"
+            onChange={(e) => setPageHero((p) => ({ ...p, eyebrow: e.target.value }))}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
+          />
+          <input
+            type="text"
+            value={pageHero.heroTitle || ""}
+            placeholder="Hero Title"
+            onChange={(e) => setPageHero((p) => ({ ...p, heroTitle: e.target.value }))}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold"
+          />
+          <input
+            type="text"
+            value={pageHero.heroSubtitle || ""}
+            placeholder="Hero Subtitle"
+            onChange={(e) => setPageHero((p) => ({ ...p, heroSubtitle: e.target.value }))}
+            className="sm:col-span-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
+          />
         </div>
       </div>
 
@@ -168,11 +214,38 @@ export function CoursesEditor() {
                 />
               </div>
               <div className="sm:col-span-2 lg:col-span-3">
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Description</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Short Description (Homepage Card)</label>
+                <input
+                  type="text"
+                  value={course.shortDescription || ""}
+                  onChange={(e) => updateCourse(idx, { shortDescription: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div className="sm:col-span-2 lg:col-span-3">
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Full Description (Courses Page)</label>
                 <textarea
                   rows={2}
                   value={course.description}
                   onChange={(e) => updateCourse(idx, { description: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Eligibility</label>
+                <input
+                  type="text"
+                  value={course.eligibility || ""}
+                  onChange={(e) => updateCourse(idx, { eligibility: e.target.value })}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Admission / Kit Fee Note</label>
+                <input
+                  type="text"
+                  value={course.admissionFee || ""}
+                  onChange={(e) => updateCourse(idx, { admissionFee: e.target.value })}
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>

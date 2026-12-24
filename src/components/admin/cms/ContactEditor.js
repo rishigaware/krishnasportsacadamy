@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Save } from "lucide-react";
 import { useCMS, useToast } from "@/hooks";
+import { ImageUploadField } from "@/components/common/ImageUploadField";
 
 export function ContactEditor() {
   const { cms, updateSection } = useCMS();
@@ -39,11 +40,27 @@ export function ContactEditor() {
 
       <div className="grid sm:grid-cols-2 gap-4">
         <div className="sm:col-span-2">
+          <ImageUploadField
+            label="Contact Page Hero Image"
+            value={contact.heroImage || "/images/academy-dojo.jpg"}
+            onChange={(heroImage) => setContact((c) => ({ ...c, heroImage }))}
+          />
+        </div>
+        <div className="sm:col-span-2">
           <label className="block text-xs font-semibold text-slate-600 mb-1">Contact Page Heading</label>
           <input
             type="text"
             value={contact.heading}
             onChange={(e) => setContact((c) => ({ ...c, heading: e.target.value }))}
+            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          />
+        </div>
+        <div className="sm:col-span-2">
+          <label className="block text-xs font-semibold text-slate-600 mb-1">Contact Page Subtitle</label>
+          <input
+            type="text"
+            value={contact.subtitle || ""}
+            onChange={(e) => setContact((c) => ({ ...c, subtitle: e.target.value }))}
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
           />
         </div>
@@ -90,6 +107,15 @@ export function ContactEditor() {
             value={contact.whatsappNumber}
             onChange={(e) => setContact((c) => ({ ...c, whatsappNumber: e.target.value }))}
             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono"
+          />
+        </div>
+        <div className="sm:col-span-2">
+          <label className="block text-xs font-semibold text-slate-600 mb-1">WhatsApp Default Message</label>
+          <input
+            type="text"
+            value={contact.whatsappMessage || ""}
+            onChange={(e) => setContact((c) => ({ ...c, whatsappMessage: e.target.value }))}
+            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
           />
         </div>
         <div className="sm:col-span-2">

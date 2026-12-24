@@ -119,8 +119,15 @@ export function AboutEditor() {
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
             />
           </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Mission</label>
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold text-slate-600">Mission Title &amp; Text</label>
+            <input
+              type="text"
+              value={about.missionTitle || ""}
+              onChange={(e) => setAbout((a) => ({ ...a, missionTitle: e.target.value }))}
+              placeholder="Our Mission"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold"
+            />
             <textarea
               rows={3}
               value={about.missionText}
@@ -128,8 +135,15 @@ export function AboutEditor() {
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
             />
           </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Vision</label>
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold text-slate-600">Vision Title &amp; Text</label>
+            <input
+              type="text"
+              value={about.visionTitle || ""}
+              onChange={(e) => setAbout((a) => ({ ...a, visionTitle: e.target.value }))}
+              placeholder="Our Vision"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold"
+            />
             <textarea
               rows={3}
               value={about.visionText}
@@ -137,6 +151,162 @@ export function AboutEditor() {
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
             />
           </div>
+        </div>
+      </div>
+
+      {/* Philosophy Pillars */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h4 className="font-bold text-sm uppercase tracking-wider text-slate-700">
+            Training Philosophy ({(about.philosophyPillars || []).length})
+          </h4>
+          <button
+            type="button"
+            onClick={() =>
+              setAbout((a) => ({
+                ...a,
+                philosophyPillars: [
+                  ...(a.philosophyPillars || []),
+                  {
+                    id: generateId("phil"),
+                    number: String((a.philosophyPillars || []).length + 1).padStart(2, "0"),
+                    title: "New Pillar",
+                    text: "Describe this principle.",
+                  },
+                ],
+              }))
+            }
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold hover:bg-slate-50"
+          >
+            <Plus className="w-3.5 h-3.5" /> Add Pillar
+          </button>
+        </div>
+        <input
+          type="text"
+          value={about.philosophyHeading || ""}
+          onChange={(e) => setAbout((a) => ({ ...a, philosophyHeading: e.target.value }))}
+          placeholder="Section heading"
+          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold"
+        />
+        <div className="space-y-2">
+          {(about.philosophyPillars || []).map((p, idx) => (
+            <div key={p.id} className="grid sm:grid-cols-12 gap-2 items-center bg-slate-50 p-3 rounded-lg border border-slate-200">
+              <input
+                type="text"
+                value={p.number || ""}
+                placeholder="01"
+                onChange={(e) =>
+                  setAbout((a) => ({
+                    ...a,
+                    philosophyPillars: a.philosophyPillars.map((x, i) => (i === idx ? { ...x, number: e.target.value } : x)),
+                  }))
+                }
+                className="sm:col-span-2 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold"
+              />
+              <input
+                type="text"
+                value={p.title || ""}
+                placeholder="Pillar title"
+                onChange={(e) =>
+                  setAbout((a) => ({
+                    ...a,
+                    philosophyPillars: a.philosophyPillars.map((x, i) => (i === idx ? { ...x, title: e.target.value } : x)),
+                  }))
+                }
+                className="sm:col-span-4 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
+              />
+              <input
+                type="text"
+                value={p.text || ""}
+                placeholder="Pillar description"
+                onChange={(e) =>
+                  setAbout((a) => ({
+                    ...a,
+                    philosophyPillars: a.philosophyPillars.map((x, i) => (i === idx ? { ...x, text: e.target.value } : x)),
+                  }))
+                }
+                className="sm:col-span-5 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  setAbout((a) => ({
+                    ...a,
+                    philosophyPillars: a.philosophyPillars.filter((_, i) => i !== idx),
+                  }))
+                }
+                className="sm:col-span-1 p-1.5 rounded text-rose-600 hover:bg-rose-50 justify-self-end"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Academy Photos */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h4 className="font-bold text-sm uppercase tracking-wider text-slate-700">
+            Academy Photographs ({(about.academyPhotos || []).length})
+          </h4>
+          <button
+            type="button"
+            onClick={() =>
+              setAbout((a) => ({
+                ...a,
+                academyPhotos: [
+                  ...(a.academyPhotos || []),
+                  { id: generateId("ap"), title: "New Academy Photo", image: "/images/academy-dojo.jpg" },
+                ],
+              }))
+            }
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold hover:bg-slate-50"
+          >
+            <Plus className="w-3.5 h-3.5" /> Add Photo
+          </button>
+        </div>
+        <div className="space-y-3">
+          {(about.academyPhotos || []).map((photo, idx) => (
+            <div key={photo.id} className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={photo.title || ""}
+                  placeholder="Photo caption"
+                  onChange={(e) =>
+                    setAbout((a) => ({
+                      ...a,
+                      academyPhotos: a.academyPhotos.map((p, i) => (i === idx ? { ...p, title: e.target.value } : p)),
+                    }))
+                  }
+                  className="flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium"
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setAbout((a) => ({
+                      ...a,
+                      academyPhotos: a.academyPhotos.filter((_, i) => i !== idx),
+                    }))
+                  }
+                  className="p-1.5 rounded text-rose-600 hover:bg-rose-50"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+              <ImageUploadField
+                label="Academy Photo"
+                value={photo.image}
+                onChange={(image) =>
+                  setAbout((a) => ({
+                    ...a,
+                    academyPhotos: a.academyPhotos.map((p, i) => (i === idx ? { ...p, image } : p)),
+                  }))
+                }
+              />
+            </div>
+          ))}
         </div>
       </div>
 
@@ -205,6 +375,17 @@ export function AboutEditor() {
                   placeholder="Short bio"
                   onChange={(e) => updateInstructor(idx, { bio: e.target.value })}
                   className="sm:col-span-2 rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+                />
+                <input
+                  type="text"
+                  value={(inst.specialties || []).join(", ")}
+                  placeholder="Specialties (comma-separated, e.g. Shotokan Kata, Self-Defense)"
+                  onChange={(e) =>
+                    updateInstructor(idx, {
+                      specialties: e.target.value.split(",").map((s) => s.trim()).filter(Boolean),
+                    })
+                  }
+                  className="sm:col-span-2 rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
                 />
               </div>
             </div>

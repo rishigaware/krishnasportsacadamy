@@ -79,6 +79,7 @@ export async function PUT(request) {
       homeSections: content.homeSections,
       about: content.about,
       courses: content.courses,
+      coursesPage: content.coursesPage,
       gallery: content.gallery,
       testimonials: content.testimonials,
       contact: content.contact,

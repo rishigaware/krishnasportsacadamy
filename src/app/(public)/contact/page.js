@@ -75,7 +75,7 @@ export default function ContactPage() {
       {/* Hero */}
       <section className="relative py-14 sm:py-20 bg-slate-950 text-white overflow-hidden">
         <img
-          src="/images/academy-dojo.jpg"
+          src={contact.heroImage || "/images/academy-dojo.jpg"}
           alt="Contact Krishna Sports Academy"
           className="absolute inset-0 w-full h-full object-cover opacity-30"
         />
