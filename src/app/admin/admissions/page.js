@@ -91,7 +91,6 @@ function AdmissionsManagerContent() {
   };
 
   const handleStatusChange = async (id, status) => {
-    if (!isSuperAdmin) return;
     try {
       await updateAdmissionStatus(id, status);
       showToast(`Application marked as ${status}.`, "success");
@@ -137,7 +136,7 @@ function AdmissionsManagerContent() {
           <p className="text-sm text-slate-500">
             {isSuperAdmin
               ? "Review live student applications, inspect uploaded documents, update statuses, and export CSV reports."
-              : "View-only access to student applications, uploaded documents, and CSV exports."}
+              : "View student applications, inspect uploaded documents, approve or reject applications, and export CSV reports."}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -250,33 +249,31 @@ function AdmissionsManagerContent() {
                         >
                           <Eye className="w-3.5 h-3.5" /> View
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => handleStatusChange(item.id, "Approved")}
+                          className="p-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                          title="Approve"
+                        >
+                          <CheckCircle2 className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleStatusChange(item.id, "Rejected")}
+                          className="p-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100"
+                          title="Reject"
+                        >
+                          <XCircle className="w-4 h-4" />
+                        </button>
                         {isSuperAdmin && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => handleStatusChange(item.id, "Approved")}
-                              className="p-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                              title="Approve"
-                            >
-                              <CheckCircle2 className="w-4 h-4" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleStatusChange(item.id, "Rejected")}
-                              className="p-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100"
-                              title="Reject"
-                            >
-                              <XCircle className="w-4 h-4" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDelete(item.id)}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"
-                              title="Delete"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(item.id)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                            title="Delete"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
                         )}
                       </div>
                     </td>
@@ -304,35 +301,29 @@ function AdmissionsManagerContent() {
                 <span className="text-xs font-bold uppercase text-slate-500">Status:</span>
                 <StatusBadge status={activeRecord.status} />
               </div>
-              {isSuperAdmin ? (
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleStatusChange(activeRecord.id, "Approved")}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Approve
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleStatusChange(activeRecord.id, "Under Review")}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold"
-                  >
-                    <Clock className="w-3.5 h-3.5" /> Mark Pending
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleStatusChange(activeRecord.id, "Rejected")}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold"
-                  >
-                    <XCircle className="w-3.5 h-3.5" /> Reject
-                  </button>
-                </div>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
-                  <Eye className="w-3.5 h-3.5" /> View-only access
-                </span>
-              )}
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleStatusChange(activeRecord.id, "Approved")}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Approve
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleStatusChange(activeRecord.id, "Under Review")}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold"
+                >
+                  <Clock className="w-3.5 h-3.5" /> Mark Pending
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleStatusChange(activeRecord.id, "Rejected")}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold"
+                >
+                  <XCircle className="w-3.5 h-3.5" /> Reject
+                </button>
+              </div>
             </div>
 
             {/* Record Metadata */}

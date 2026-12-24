@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { requireSuperAdmin } from "@/lib/adminAuth";
+import {
+  ROLE_SUPER_ADMIN,
+  requireAnyAdmin,
+  requireSuperAdmin,
+} from "@/lib/adminAuth";
 import { callSheetsDb, isSheetsDbConfigured } from "@/lib/sheetsDb";
 
 export const runtime = "nodejs";
@@ -7,7 +11,7 @@ export const runtime = "nodejs";
 const VALID_STATUSES = ["New", "Under Review", "Approved", "Rejected"];
 
 export async function PATCH(request, context) {
-  const { session, errorResponse } = requireSuperAdmin(request);
+  const { session, errorResponse } = requireAnyAdmin(request);
   if (errorResponse) return errorResponse;
 
   try {
@@ -18,9 +22,17 @@ export async function PATCH(request, context) {
       return NextResponse.json({ ok: false, error: "Invalid update payload." }, { status: 400 });
     }
 
+    const isSuperAdmin = session.role === ROLE_SUPER_ADMIN;
+    if (!isSuperAdmin && body.internalNotes !== undefined) {
+      return NextResponse.json(
+        { ok: false, error: "Forbidden: only Super Admin can edit internal notes." },
+        { status: 403 }
+      );
+    }
+
     if (!isSheetsDbConfigured()) {
       return NextResponse.json(
-        { ok: false, error: "GOOGLE_SHEETS_WEBHOOK_URL is not configured." },
+        { ok: false, error: "Service is temporarily unavailable." },
         { status: 503 }
       );
     }
@@ -32,8 +44,8 @@ export async function PATCH(request, context) {
     const res = await callSheetsDb("updateAdmission", {
       applicationId,
       status: body.status,
-      internalNotes: body.internalNotes,
-      updatedBy: session.email,
+      internalNotes: isSuperAdmin ? body.internalNotes : undefined,
+      updatedBy: session.username || session.email,
     });
 
     return NextResponse.json({ ok: true, applicationId, sheetTab: res.sheetTab });

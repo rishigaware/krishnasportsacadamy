@@ -180,8 +180,8 @@ export default function ManageAdminsPage() {
       <div className="flex items-start gap-2.5 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
         <Eye className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
         <span>
-          <strong>Basic Admin Permissions:</strong> Can view the dashboard, admissions list, uploaded documents, notifications, and export CSVs.{" "}
-          <strong>Cannot</strong> edit CMS, theme, profile, change password, or approve/reject/delete admissions.
+          <strong>Basic Admin Permissions:</strong> Can view the dashboard, admissions list, uploaded documents, notifications, approve/reject/mark pending applications, and export CSVs.{" "}
+          <strong>Cannot</strong> delete admissions, edit internal notes, CMS, theme, profile, or change passwords.
         </span>
       </div>
 
