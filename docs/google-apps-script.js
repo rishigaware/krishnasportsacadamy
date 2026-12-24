@@ -924,6 +924,12 @@ function doPost(e) {
     }
 
     // --- Contact & Course Admission Submissions (existing pipeline) ---
+    if (action !== "contact" && action !== "admission") {
+      return jsonResponse_({
+        ok: false,
+        error: "Unknown action: " + action,
+      });
+    }
     var type = action === "admission" ? "admission" : "contact";
     var uniqueId = String(payload.uniqueId || "REQ-" + new Date().getTime());
     var sheetTab = String(payload.sheetTab || (type === "admission" ? "Karate" : "Contact Inquiries"));
