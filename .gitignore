@@ -1,15 +1,14 @@
 # dependencies
-**/node_modules
+/node_modules
 /.pnp
 .pnp.js
 
 # next.js
-**/.next/
-**/out/
+/.next/
+/out/
 
 # production
-**/build
-**/dist
+/build
 
 # misc
 .DS_Store
@@ -21,8 +20,8 @@ yarn-debug.log*
 yarn-pnpm-debug.log*
 
 # local env files
-**/.env
-**/.env*.local
+.env
+.env*.local
 
 # vercel
-**/.vercel
+.vercel
