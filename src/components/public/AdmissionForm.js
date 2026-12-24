@@ -9,7 +9,6 @@ import {
   X,
   FileText,
   CheckCircle2,
-  ShieldAlert,
   Loader2,
   ArrowRight,
   User,
@@ -126,27 +125,10 @@ export function AdmissionForm() {
       const uploadedDocs = Object.values(docs);
       const record = await submitAdmission(data, uploadedDocs);
       setSubmittedRecord(record);
-      if (record.delivery?.emailSent && record.delivery?.sheetSaved) {
-        showToast(
-          `Application ${record.applicationId} saved to "${record.delivery.sheetTab}" tab & emailed!`,
-          "success"
-        );
-      } else if (record.delivery?.sheetSaved) {
-        showToast(
-          `Application ${record.applicationId} saved to "${record.delivery.sheetTab}" tab!`,
-          "success"
-        );
-      } else if (record.delivery?.emailSent) {
-        showToast(
-          `Application ${record.applicationId} emailed successfully!`,
-          "success"
-        );
-      } else {
-        showToast(
-          `Application ${record.applicationId} logged (configure webhook/env vars for live Google Sheets & email).`,
-          "info"
-        );
-      }
+      showToast(
+        `Application ${record.applicationId} submitted successfully!`,
+        "success"
+      );
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       showToast(err.message || "Submission failed.", "error");
@@ -163,33 +145,14 @@ export function AdmissionForm() {
         </div>
         <div className="space-y-2">
           <p className="text-xs font-bold uppercase tracking-[0.2em]" style={{ color: "var(--theme-primary)" }}>
-            {submittedRecord.delivery?.configured ? "Application Submitted" : "Application Logged (Setup Required)"}
+            Application Submitted
           </p>
           <h2 className="font-display-theme uppercase text-3xl sm:text-4xl font-bold">
             Welcome, {submittedRecord.studentName}!
           </h2>
           <p className="opacity-80">
-            Your application for <strong>{submittedRecord.course}</strong> has been processed via <code>/api/admissions</code>.
+            Thank you for applying for <strong>{submittedRecord.course}</strong>. Our academy team will review your application and contact you shortly.
           </p>
-        </div>
-
-        <div className="flex flex-wrap justify-center gap-2 text-xs">
-          <span className={`px-2.5 py-1 rounded-full font-semibold ${submittedRecord.delivery?.emailSent ? "bg-emerald-500/15 text-emerald-700" : "bg-amber-500/15 text-amber-800"}`}>
-            {submittedRecord.delivery?.emailSent ? `Email Sent (${submittedRecord.delivery.recipient})` : "Email: Pending Env Setup"}
-          </span>
-          <span className={`px-2.5 py-1 rounded-full font-semibold ${submittedRecord.delivery?.sheetSaved ? "bg-emerald-500/15 text-emerald-700" : "bg-amber-500/15 text-amber-800"}`}>
-            {submittedRecord.delivery?.sheetSaved ? `Saved to Tab: ${submittedRecord.delivery.sheetTab}` : `Sheet Tab (${submittedRecord.sheetTab || submittedRecord.course}): Pending Webhook`}
-          </span>
-          {submittedRecord.driveFolderUrl && (
-            <a
-              href={submittedRecord.driveFolderUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-2.5 py-1 rounded-full font-semibold bg-sky-500/15 text-sky-700 hover:underline"
-            >
-              Open Google Drive Folder
-            </a>
-          )}
         </div>
 
         <div
@@ -197,7 +160,7 @@ export function AdmissionForm() {
           style={{ backgroundColor: "var(--theme-surface-alt)", borderColor: "var(--theme-border)" }}
         >
           <div className="flex justify-between gap-2">
-            <span className="opacity-70">Unique Application ID</span>
+            <span className="opacity-70">Application ID</span>
             <span className="font-mono font-bold text-base" style={{ color: "var(--theme-primary)" }}>
               {submittedRecord.applicationId}
             </span>
@@ -212,15 +175,8 @@ export function AdmissionForm() {
           </div>
           <div className="flex justify-between gap-2">
             <span className="opacity-70">Status</span>
-            <span className="font-semibold text-blue-600">New</span>
+            <span className="font-semibold text-blue-600">Received</span>
           </div>
-        </div>
-
-        <div className="flex items-start gap-2.5 text-left p-4 rounded-theme bg-amber-500/10 border border-amber-500/25 text-xs text-amber-800 dark:text-amber-300">
-          <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>
-            <strong>Storage Notice:</strong> Selected documents are never saved inside browser <code>localStorage</code>. When the Google Sheets/Drive webhook is configured, files are stored securely inside this student&apos;s dedicated Google Drive folder; otherwise they remain local browser previews only.
-          </span>
         </div>
 
         <div className="flex flex-wrap justify-center gap-3 pt-2">
@@ -235,8 +191,8 @@ export function AdmissionForm() {
           >
             Submit Another Application
           </button>
-          <Link href="/admin/login" className="btn-theme-primary px-6 py-3 text-sm inline-flex items-center gap-2">
-            View In Admin Demo
+          <Link href="/" className="btn-theme-primary px-6 py-3 text-sm inline-flex items-center gap-2">
+            Back to Home
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
@@ -258,17 +214,6 @@ export function AdmissionForm() {
         aria-hidden="true"
         {...register("website")}
       />
-      {/* Transparency Banner */}
-      <div className="flex items-start gap-3 p-4 rounded-theme border border-amber-500/30 bg-amber-500/10 text-xs sm:text-sm">
-        <ShieldAlert className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-        <div>
-          <strong className="text-amber-900">Document &amp; Privacy Notice:</strong>{" "}
-          <span className="text-amber-800">
-            This form submits through <code>/api/admissions</code> into its dedicated course tab in Google Sheets, creates a unique Google Drive folder, and emails the academy once the webhook env vars are configured. Documents are never saved in browser <code>localStorage</code>.
-          </span>
-        </div>
-      </div>
-
       {/* Section 1: Student Information */}
       <div className="card-theme p-6 sm:p-8 space-y-6 !transform-none">
         <div className="flex items-center gap-3 pb-4 border-b" style={{ borderColor: "var(--theme-border)" }}>
@@ -475,8 +420,8 @@ export function AdmissionForm() {
             <Paperclip className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="font-display-theme uppercase text-xl font-bold">3. Document Upload (Local Preview UI)</h2>
-            <p className="text-xs opacity-70">Files stay strictly inside your browser session and are never transmitted to a server</p>
+            <h2 className="font-display-theme uppercase text-xl font-bold">3. Document Upload</h2>
+            <p className="text-xs opacity-70">Attach required student photograph and supporting identity documents (JPG, PNG, WEBP, or PDF)</p>
           </div>
         </div>
 
@@ -538,7 +483,7 @@ export function AdmissionForm() {
                     style={{ borderColor: "var(--theme-border)", backgroundColor: "var(--theme-surface)" }}
                   >
                     <Upload className="w-4 h-4" />
-                    Select File For Preview
+                    Upload Document
                   </button>
                 )}
 
@@ -559,7 +504,7 @@ export function AdmissionForm() {
       {/* Submit */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
         <p className="text-xs opacity-70">
-          By submitting, you acknowledge this is a frontend demonstration form.
+          Please verify all details before submitting. Our team will reach out shortly to confirm your batch.
         </p>
         <button
           type="submit"

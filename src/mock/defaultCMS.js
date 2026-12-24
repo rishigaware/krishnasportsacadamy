@@ -452,7 +452,7 @@ export const DEFAULT_CMS = {
   footer: {
     aboutText:
       "Krishna Sports Academy is a premier Karate and Taekwondo training center dedicated to building strength, discipline, self-defense, and championship character for all ages.",
-    copyrightText: "© {year} Krishna Sports Academy. All rights reserved. Demo frontend build.",
+    copyrightText: "© {year} Krishna Sports Academy. All rights reserved.",
     quickLinks: [
       { id: "fl-1", label: "Home", href: "/" },
       { id: "fl-2", label: "About Academy", href: "/about" },

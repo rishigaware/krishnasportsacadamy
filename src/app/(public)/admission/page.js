@@ -24,7 +24,7 @@ export default function AdmissionPage() {
             Student Admission Form
           </h1>
           <p className="mt-3 text-sm sm:text-lg text-white/80 max-w-2xl mx-auto">
-            Begin your Karate or Taekwondo journey at Krishna Sports Academy. Complete the form below to generate a mock application ID.
+            Begin your Karate or Taekwondo journey at Krishna Sports Academy. Complete the form below to submit your admission application.
           </p>
         </div>
       </section>
