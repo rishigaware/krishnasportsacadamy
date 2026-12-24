@@ -50,7 +50,7 @@ export default function ForgotPasswordPage() {
                 Enter your Super Admin email to receive password reset instructions.
               </p>
             </div>
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
                   Admin Email
@@ -62,7 +62,7 @@ export default function ForgotPasswordPage() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    autoComplete="email"
+                    autoComplete="off"
                     className="w-full rounded-lg bg-slate-950 border border-slate-700 pl-10 pr-4 py-3 text-sm text-white focus:outline-none focus:border-rose-500"
                   />
                 </div>
