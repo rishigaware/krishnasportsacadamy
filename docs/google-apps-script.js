@@ -64,6 +64,18 @@ function sanitizeName_(str) {
     .slice(0, 70);
 }
 
+/**
+ * Prevent Google Sheets from treating phone numbers like "+91..." as formulas
+ * (and defend against spreadsheet formula injection).
+ */
+function asPlainText_(val) {
+  var str = String(val === null || val === undefined ? "" : val);
+  if (/^[=+\-@\t\r]/.test(str)) {
+    return "'" + str;
+  }
+  return str;
+}
+
 function escapeHtml_(str) {
   return String(str || "")
     .replace(/&/g, "&amp;")
@@ -229,20 +241,20 @@ function doPost(e) {
       sheet.appendRow([
         rec.timestamp || new Date().toISOString(),
         uniqueId,
-        rec.studentName || "",
-        rec.dateOfBirth || "",
-        rec.gender || "",
-        rec.parentName || "",
-        rec.phone || "",
-        rec.altPhone || "",
-        rec.email || "",
-        rec.address || "",
-        rec.course || sheetTab,
-        rec.preferredBatch || "",
-        rec.experience || "Beginner",
-        rec.medicalInfo || "None",
-        rec.message || "",
-        rec.documentsSummary || "No documents attached",
+        asPlainText_(rec.studentName || ""),
+        asPlainText_(rec.dateOfBirth || ""),
+        asPlainText_(rec.gender || ""),
+        asPlainText_(rec.parentName || ""),
+        asPlainText_(rec.phone || ""),
+        asPlainText_(rec.altPhone || ""),
+        asPlainText_(rec.email || ""),
+        asPlainText_(rec.address || ""),
+        asPlainText_(rec.course || sheetTab),
+        asPlainText_(rec.preferredBatch || ""),
+        asPlainText_(rec.experience || "Beginner"),
+        asPlainText_(rec.medicalInfo || "None"),
+        asPlainText_(rec.message || ""),
+        asPlainText_(rec.documentsSummary || "No documents attached"),
         driveFolderUrl,
         rec.status || "New",
       ]);
@@ -251,12 +263,12 @@ function doPost(e) {
       sheet.appendRow([
         rec.timestamp || new Date().toISOString(),
         uniqueId,
-        rec.name || "",
-        rec.phone || "",
-        rec.email || "",
-        rec.subject || "General Website Inquiry",
-        rec.message || "",
-        rec.source || "Website Contact Form",
+        asPlainText_(rec.name || ""),
+        asPlainText_(rec.phone || ""),
+        asPlainText_(rec.email || ""),
+        asPlainText_(rec.subject || "General Website Inquiry"),
+        asPlainText_(rec.message || ""),
+        asPlainText_(rec.source || "Website Contact Form"),
         rec.status || "New",
         driveFolderUrl,
       ]);
