@@ -4,6 +4,7 @@ import {
   requireSuperAdmin,
   verifyAdminCredentials,
 } from "@/lib/adminAuth";
+import { callSheetsDb, isSheetsDbConfigured } from "@/lib/sheetsDb";
 
 export const runtime = "nodejs";
 
@@ -16,32 +17,41 @@ export async function POST(request) {
     const currentPassword = String(body?.currentPassword || "");
     const newPassword = String(body?.newPassword || "");
 
-    if (newPassword.length < 8) {
+    if (newPassword.length < 6) {
       return NextResponse.json(
-        { ok: false, error: "New password must be at least 8 characters long." },
+        { ok: false, error: "New password must be at least 6 characters long." },
         { status: 400 }
       );
     }
 
-    if (!verifyAdminCredentials(session.email, currentPassword)) {
+    const check = await verifyAdminCredentials(session.email, currentPassword);
+    if (!check.valid) {
       return NextResponse.json(
         { ok: false, error: "Current password is incorrect." },
         { status: 401 }
       );
     }
 
-    // Generate a salted scrypt hash ready to paste into Vercel env var ADMIN_PASSWORD_HASH
-    const newHash = hashPassword(newPassword);
+    if (!isSheetsDbConfigured()) {
+      return NextResponse.json(
+        { ok: false, error: "GOOGLE_SHEETS_WEBHOOK_URL is not configured." },
+        { status: 503 }
+      );
+    }
+
+    // Store salted scrypt hash directly in the private Google Sheet `Admin_Credentials` tab
+    const hashed = hashPassword(newPassword);
+    await callSheetsDb("saveAdminAuth", { adminPassword: hashed });
 
     return NextResponse.json({
       ok: true,
-      generatedHash: newHash,
+      savedToSheet: true,
       message:
-        "Current password verified! For maximum security (no passwords stored in Google Sheets), set ADMIN_PASSWORD_HASH below in Vercel Environment Variables and redeploy.",
+        "Password updated live inside Google Sheets (Admin_Credentials tab)! No redeploy required.",
     });
   } catch (err) {
     return NextResponse.json(
-      { ok: false, error: err.message || "Failed to generate password hash." },
+      { ok: false, error: err.message || "Failed to update password." },
       { status: 500 }
     );
   }

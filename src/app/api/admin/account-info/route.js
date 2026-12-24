@@ -1,15 +1,11 @@
 import { NextResponse } from "next/server";
-import { requireSuperAdmin, getConfiguredAdminEmail, isAdminAuthConfigured } from "@/lib/adminAuth";
+import { requireSuperAdmin, isAdminAuthConfigured, getSheetAuthConfig } from "@/lib/adminAuth";
 import { isSheetsDbConfigured } from "@/lib/sheetsDb";
-import { ACCOUNT_CONFIG, getServerAccountEmail } from "@/config/accountConfig";
+import { ACCOUNT_CONFIG } from "@/config/accountConfig";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/**
- * Protected GET /api/admin/account-info
- * Returns active non-secret account configuration for the Super Admin Migration Guide page.
- */
 export async function GET(request) {
   const { errorResponse } = requireSuperAdmin(request);
   if (errorResponse) return errorResponse;
@@ -19,11 +15,21 @@ export async function GET(request) {
     ? webhookUrl.replace(/(\/macros\/s\/.{8}).+(\/exec)/, "$1••••••••$2")
     : "";
 
+  let adminEmail = ACCOUNT_CONFIG.defaultEmail;
+  let recipientEmail = ACCOUNT_CONFIG.defaultEmail;
+  try {
+    const cfg = await getSheetAuthConfig();
+    adminEmail = cfg.adminEmail;
+    recipientEmail = cfg.recipientEmail;
+  } catch {
+    // Keep defaults if Apps Script v2 hasn't been redeployed yet
+  }
+
   return NextResponse.json(
     {
       ok: true,
-      adminEmail: getConfiguredAdminEmail(),
-      recipientEmail: getServerAccountEmail(),
+      adminEmail,
+      recipientEmail,
       siteUrl: process.env.NEXT_PUBLIC_SITE_URL || ACCOUNT_CONFIG.defaultSiteUrl,
       sheetsConfigured: isSheetsDbConfigured(),
       adminAuthConfigured: isAdminAuthConfigured(),

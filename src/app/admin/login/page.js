@@ -92,7 +92,7 @@ export default function AdminLoginPage() {
             <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
               <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
               <span>
-                <strong>Setup Needed:</strong> Set <code>ADMIN_EMAIL</code>, <code>ADMIN_PASSWORD</code> (or <code>ADMIN_PASSWORD_HASH</code>), and <code>ADMIN_SESSION_SECRET</code> in <code>.env.local</code> / Vercel Environment Variables and redeploy.
+                <strong>Setup Needed:</strong> Set <code>GOOGLE_SHEETS_WEBHOOK_URL</code> in <code>.env.local</code> / Vercel Environment Variables so Super Admin credentials can be loaded from your private <code>Admin_Credentials</code> Google Sheet tab.
               </span>
             </div>
           )}

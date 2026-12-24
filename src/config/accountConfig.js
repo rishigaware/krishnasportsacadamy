@@ -35,6 +35,7 @@ export const ACCOUNT_CONFIG = {
     "Theme_Config",
     "Activity_Log",
     "Admin_Profile",
+    "Admin_Credentials",
   ],
 
   // All Drive subfolders under driveRootFolderName

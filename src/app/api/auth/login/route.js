@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import {
   createSessionToken,
-  getConfiguredAdminEmail,
   isAdminAuthConfigured,
   setSessionCookie,
   verifyAdminCredentials,
@@ -29,14 +28,14 @@ export async function POST(request) {
         {
           ok: false,
           error:
-            "Server admin password is not configured. Set ADMIN_EMAIL, ADMIN_PASSWORD (or ADMIN_PASSWORD_HASH), and ADMIN_SESSION_SECRET in .env.local / Vercel.",
+            "Google Sheets backend is not configured. Set GOOGLE_SHEETS_WEBHOOK_URL in Vercel Environment Variables.",
         },
         { status: 503 }
       );
     }
 
-    const valid = verifyAdminCredentials(email, password);
-    if (!valid) {
+    const check = await verifyAdminCredentials(email, password);
+    if (!check.valid) {
       return NextResponse.json(
         { ok: false, error: "Invalid Super Admin email or password." },
         { status: 401 }
@@ -45,7 +44,7 @@ export async function POST(request) {
 
     let profile = {
       ...MOCK_ADMIN_PROFILE,
-      email: getConfiguredAdminEmail(),
+      email: check.adminEmail,
       role: "Super Admin",
       lastLogin: new Date().toISOString(),
     };
@@ -54,14 +53,19 @@ export async function POST(request) {
       try {
         const res = await callSheetsDb("getAdminProfile");
         if (res?.data) {
-          profile = { ...profile, ...res.data, email: getConfiguredAdminEmail(), lastLogin: new Date().toISOString() };
+          profile = {
+            ...profile,
+            ...res.data,
+            email: check.adminEmail,
+            lastLogin: new Date().toISOString(),
+          };
         }
       } catch {
-        // Fallback to default profile metadata if sheet bridge isn't updated yet
+        // Keep default profile metadata
       }
     }
 
-    const token = createSessionToken(profile.email);
+    const token = createSessionToken(check.adminEmail);
     const response = NextResponse.json({
       ok: true,
       authenticated: true,

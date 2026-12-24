@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import { getServerAccountEmail } from "@/config/accountConfig";
+import { callSheetsDb, isSheetsDbConfigured } from "@/lib/sheetsDb";
 
 export function escapeHtml(value = "") {
   return String(value)
@@ -297,7 +298,15 @@ export async function dispatchSubmission({
   rowData,
   documents = [],
 }) {
-  const recipient = getServerAccountEmail();
+  let recipient = getServerAccountEmail();
+  if (isSheetsDbConfigured()) {
+    try {
+      const authCfg = await callSheetsDb("getAdminAuth");
+      if (authCfg?.recipientEmail) recipient = String(authCfg.recipientEmail).trim();
+    } catch {
+      // Fallback to config/env default if Apps Script isn't updated yet
+    }
+  }
   const webhookUrl = process.env.GOOGLE_SHEETS_WEBHOOK_URL;
   const dedicatedEmailConfigured = hasDedicatedEmailConfig();
 

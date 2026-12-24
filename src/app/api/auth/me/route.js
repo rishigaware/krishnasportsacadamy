@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import {
-  getConfiguredAdminEmail,
   getSessionFromRequest,
   isAdminAuthConfigured,
 } from "@/lib/adminAuth";
@@ -26,7 +25,7 @@ export async function GET(request) {
 
   let profile = {
     ...MOCK_ADMIN_PROFILE,
-    email: getConfiguredAdminEmail(),
+    email: session.email,
     role: "Super Admin",
   };
 
@@ -34,7 +33,7 @@ export async function GET(request) {
     try {
       const res = await callSheetsDb("getAdminProfile");
       if (res?.data) {
-        profile = { ...profile, ...res.data, email: getConfiguredAdminEmail() };
+        profile = { ...profile, ...res.data, email: session.email };
       }
     } catch {
       // Keep default profile metadata

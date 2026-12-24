@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
-import { getServerAdminEmail } from "@/config/accountConfig";
+import { ACCOUNT_CONFIG } from "@/config/accountConfig";
+import { callSheetsDb, isSheetsDbConfigured } from "@/lib/sheetsDb";
 
 export const SESSION_COOKIE_NAME = "ksa_admin_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
@@ -13,14 +14,6 @@ function getSessionSecret() {
   );
 }
 
-export function getConfiguredAdminEmail() {
-  return getServerAdminEmail();
-}
-
-export function isAdminAuthConfigured() {
-  return Boolean(process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD_HASH);
-}
-
 function safeEqual(a, b) {
   const bufA = Buffer.from(String(a));
   const bufB = Buffer.from(String(b));
@@ -28,40 +21,74 @@ function safeEqual(a, b) {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-/**
- * Verifies Super Admin credentials strictly server-side using constant-time comparison.
- * Supports either:
- *   - ADMIN_PASSWORD_HASH (format: scrypt:<saltHex>:<hashHex>) [recommended]
- *   - ADMIN_PASSWORD      (plain env var on Vercel, compared via timingSafeEqual)
- */
-export function verifyAdminCredentials(email, password) {
-  const expectedEmail = getConfiguredAdminEmail();
-  const normalizedEmail = String(email || "").trim().toLowerCase();
-  if (!safeEqual(normalizedEmail, expectedEmail)) return false;
+export function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const hash = crypto.scryptSync(String(password), Buffer.from(salt, "hex"), 64).toString("hex");
+  return `scrypt:${salt}:${hash}`;
+}
 
-  const pwd = String(password || "");
-  if (!pwd) return false;
+export function verifyPasswordAgainstStored(plainPassword, storedValue) {
+  const pwd = String(plainPassword || "");
+  const stored = String(storedValue || "").trim();
+  if (!pwd || !stored) return false;
 
-  const hashEnv = process.env.ADMIN_PASSWORD_HASH;
-  if (hashEnv && hashEnv.startsWith("scrypt:")) {
-    const [, saltHex, storedHashHex] = hashEnv.split(":");
+  if (stored.startsWith("scrypt:")) {
+    const [, saltHex, storedHashHex] = stored.split(":");
     if (!saltHex || !storedHashHex) return false;
     const derived = crypto.scryptSync(pwd, Buffer.from(saltHex, "hex"), 64).toString("hex");
     return safeEqual(derived, storedHashHex);
   }
 
-  const plainEnv = process.env.ADMIN_PASSWORD;
-  if (plainEnv) {
-    return safeEqual(pwd, plainEnv);
-  }
-
-  return false;
+  // Allows the owner to type a new password directly in the private Google Sheet tab
+  return safeEqual(pwd, stored);
 }
 
-export function hashPassword(password) {
-  const salt = crypto.randomBytes(16).toString("hex");
-  const hash = crypto.scryptSync(String(password), Buffer.from(salt, "hex"), 64).toString("hex");
-  return `scrypt:${salt}:${hash}`;
+export function isAdminAuthConfigured() {
+  return isSheetsDbConfigured() || Boolean(process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD_HASH);
+}
+
+export function getConfiguredAdminEmail() {
+  return (process.env.ADMIN_EMAIL || ACCOUNT_CONFIG.defaultEmail).trim().toLowerCase();
+}
+
+/**
+ * Fetches active Super Admin credentials & notification email directly from
+ * Google Sheets (`Admin_Credentials` tab) so email & password can be changed
+ * live inside the Sheet with ZERO Vercel env edits or redeploys.
+ */
+export async function getSheetAuthConfig() {
+  if (!isSheetsDbConfigured()) {
+    return {
+      source: "env",
+      adminEmail: getConfiguredAdminEmail(),
+      adminPassword: process.env.ADMIN_PASSWORD_HASH || process.env.ADMIN_PASSWORD || "",
+      recipientEmail: (process.env.CONTACT_RECIPIENT_EMAIL || ACCOUNT_CONFIG.defaultEmail).trim(),
+    };
+  }
+
+  try {
+    const res = await callSheetsDb("getAdminAuth");
+    return {
+      source: "google-sheets",
+      adminEmail: String(res?.adminEmail || ACCOUNT_CONFIG.defaultEmail).trim().toLowerCase(),
+      adminPassword: String(res?.adminPassword || "").trim(),
+      recipientEmail: String(res?.recipientEmail || res?.adminEmail || ACCOUNT_CONFIG.defaultEmail).trim(),
+    };
+  } catch (err) {
+    throw new Error(
+      `Could not read Admin_Credentials tab from Google Sheets: ${err.message}. Make sure docs/google-apps-script.js is deployed as New version.`
+    );
+  }
+}
+
+export async function verifyAdminCredentials(email, password) {
+  const cfg = await getSheetAuthConfig();
+  const normalizedEmail = String(email || "").trim().toLowerCase();
+  if (!safeEqual(normalizedEmail, cfg.adminEmail)) {
+    return { valid: false, adminEmail: cfg.adminEmail };
+  }
+  const ok = verifyPasswordAgainstStored(password, cfg.adminPassword);
+  return { valid: ok, adminEmail: cfg.adminEmail, recipientEmail: cfg.recipientEmail };
 }
 
 function signPayload(base64Payload) {

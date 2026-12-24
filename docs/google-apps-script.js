@@ -69,6 +69,7 @@ var ADMISSION_HEADERS = [
 ];
 
 var KV_HEADERS = ["key", "value_json", "updated_at", "updated_by"];
+var CRED_HEADERS = ["key", "value", "updated_at"];
 var ACTIVITY_HEADERS = ["id", "type", "title", "detail", "timestamp"];
 
 var SYSTEM_TABS = {
@@ -77,6 +78,7 @@ var SYSTEM_TABS = {
   "Theme_Config": true,
   "Activity_Log": true,
   "Admin_Profile": true,
+  "Admin_Credentials": true,
 };
 
 function sanitizeName_(str) {
@@ -160,6 +162,46 @@ function getOrCreateFolder_(parent, folderName) {
   var existing = parent.getFoldersByName(safeName);
   if (existing.hasNext()) return existing.next();
   return parent.createFolder(safeName);
+}
+
+function readCredentialsTable_() {
+  var sheet = getOrCreateTab_("Admin_Credentials", CRED_HEADERS);
+  var lastRow = sheet.getLastRow();
+  var creds = {};
+  if (lastRow < 2) return creds;
+  var values = sheet.getRange(2, 1, lastRow - 1, 2).getValues();
+  for (var i = 0; i < values.length; i++) {
+    var k = String(values[i][0] || "").trim();
+    if (!k) continue;
+    creds[k] = String(values[i][1] || "").trim();
+  }
+  return creds;
+}
+
+function upsertCredentials_(entriesObj) {
+  var sheet = getOrCreateTab_("Admin_Credentials", CRED_HEADERS);
+  var lastRow = sheet.getLastRow();
+  var existingKeys = {};
+  if (lastRow >= 2) {
+    var keyCol = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+    for (var i = 0; i < keyCol.length; i++) {
+      var k = String(keyCol[i][0] || "").trim();
+      if (k) existingKeys[k] = i + 2;
+    }
+  }
+  var now = new Date().toISOString();
+  var keys = Object.keys(entriesObj || {});
+  for (var j = 0; j < keys.length; j++) {
+    var key = keys[j];
+    var val = asPlainText_(entriesObj[key]);
+    var rowNum = existingKeys[key];
+    if (rowNum) {
+      sheet.getRange(rowNum, 2, 1, 2).setValues([[val, now]]);
+    } else {
+      sheet.appendRow([key, val, now]);
+    }
+  }
+  return now;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -655,6 +697,26 @@ function doPost(e) {
       return jsonResponse_({ ok: true });
     }
 
+    // --- Admin Credentials (configured strictly in private Google Sheet) ---
+    if (action === "getAdminAuth") {
+      var creds = readCredentialsTable_();
+      return jsonResponse_({
+        ok: true,
+        adminEmail: creds.admin_email || RECIPIENT_EMAIL,
+        adminPassword: creds.admin_password || "",
+        recipientEmail: creds.recipient_email || creds.admin_email || RECIPIENT_EMAIL,
+      });
+    }
+    if (action === "saveAdminAuth") {
+      var toUpdate = {};
+      if (payload.adminEmail !== undefined) toUpdate.admin_email = String(payload.adminEmail).trim();
+      if (payload.adminPassword !== undefined) toUpdate.admin_password = String(payload.adminPassword);
+      if (payload.recipientEmail !== undefined) toUpdate.recipient_email = String(payload.recipientEmail).trim();
+      upsertCredentials_(toUpdate);
+      appendActivity_("auth", "Admin credentials updated", "Updated in Admin_Credentials sheet tab");
+      return jsonResponse_({ ok: true });
+    }
+
     // --- Admin Profile ---
     if (action === "getAdminProfile") {
       var prof = readKvTable_("Admin_Profile");
@@ -727,7 +789,10 @@ function doPost(e) {
     var rec = payload.record || {};
     var fields = payload.fields || [];
     var documents = payload.documents || [];
-    var recipient = String(payload.recipientEmail || RECIPIENT_EMAIL).trim();
+    var credsFallback = readCredentialsTable_();
+    var recipient = String(
+      payload.recipientEmail || credsFallback.recipient_email || credsFallback.admin_email || RECIPIENT_EMAIL
+    ).trim();
     var personName = type === "admission" ? rec.studentName : rec.name;
 
     var folderResult = createSubmissionFolder_(
@@ -845,5 +910,6 @@ function setupFoldersAndTabs() {
   getOrCreateTab_("Theme_Config", KV_HEADERS);
   getOrCreateTab_("Activity_Log", ACTIVITY_HEADERS);
   getOrCreateTab_("Admin_Profile", KV_HEADERS);
+  getOrCreateTab_("Admin_Credentials", CRED_HEADERS);
   Logger.log("Setup complete! Root Drive Folder URL: " + root.getUrl());
 }

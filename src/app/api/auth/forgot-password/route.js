@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { getConfiguredAdminEmail } from "@/lib/adminAuth";
+import { getSheetAuthConfig } from "@/lib/adminAuth";
 import { callSheetsDb, isSheetsDbConfigured } from "@/lib/sheetsDb";
+import { ACCOUNT_CONFIG } from "@/config/accountConfig";
 
 export const runtime = "nodejs";
 
@@ -8,29 +9,30 @@ export async function POST(request) {
   try {
     const body = await request.json().catch(() => null);
     const email = String(body?.email || "").trim().toLowerCase();
-    const adminEmail = getConfiguredAdminEmail();
 
-    if (isSheetsDbConfigured() && email === adminEmail) {
+    if (isSheetsDbConfigured()) {
       try {
-        await callSheetsDb("sendEmail", {
-          to: adminEmail,
-          subject: "[Krishna Sports Academy] Super Admin Password Reset Instructions",
-          text:
-            "A password reset was requested for the Krishna Sports Academy Super Admin panel.\n\n" +
-            "Because Super Admin credentials are securely stored in Vercel Environment Variables (no passwords in Google Sheets), " +
-            "update ADMIN_PASSWORD or ADMIN_PASSWORD_HASH in:\n" +
-            "Vercel -> Project Settings -> Environment Variables -> Redeploy.\n\n" +
-            "If you did not request this, you can safely ignore this email.",
-        });
+        const cfg = await getSheetAuthConfig();
+        if (email && email === cfg.adminEmail) {
+          await callSheetsDb("sendEmail", {
+            to: cfg.adminEmail,
+            subject: "[Krishna Sports Academy] Super Admin Password Reset Instructions",
+            text:
+              "A password reset was requested for the Krishna Sports Academy Super Admin panel.\n\n" +
+              "Open your private Google Sheet -> tab 'Admin_Credentials' and edit the 'admin_password' row.\n" +
+              "Sheet URL: " + ACCOUNT_CONFIG.defaultSheetUrl + "\n\n" +
+              "Changes take effect immediately with zero redeploys.",
+          });
+        }
       } catch {
-        // Don't leak delivery state to unauthenticated callers
+        // Do not leak delivery details publicly
       }
     }
 
     return NextResponse.json({
       ok: true,
       message:
-        "If that matches the configured Super Admin email, reset instructions have been sent. To rotate the password directly, update ADMIN_PASSWORD in Vercel Environment Variables and redeploy.",
+        "If that matches the Super Admin email in Google Sheets, reset instructions have been sent. You can also edit 'admin_password' directly in the private Admin_Credentials sheet tab.",
     });
   } catch (err) {
     return NextResponse.json(
