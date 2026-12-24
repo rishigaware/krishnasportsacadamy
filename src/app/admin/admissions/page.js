@@ -112,7 +112,7 @@ function AdmissionsManagerContent() {
 
   const handleDelete = async (id) => {
     if (!isSuperAdmin) return;
-    if (!window.confirm("Permanently delete this admission record from Google Sheets?")) return;
+    if (!window.confirm("Permanently delete this admission record?")) return;
     try {
       await deleteAdmission(id);
       if (selectedId === id) setSelectedId(null);

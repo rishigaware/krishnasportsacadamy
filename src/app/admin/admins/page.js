@@ -45,10 +45,7 @@ export default function ManageAdminsPage() {
       setUsers(res.users || []);
       setSuperAdminUsername(res.superAdminUsername || "superadmin");
     } catch (err) {
-      setError(
-        err.message ||
-          "Could not load admin users. Make sure the latest docs/google-apps-script.js is deployed as New version."
-      );
+      setError(err.message || "Could not load admin users. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -125,7 +122,7 @@ export default function ManageAdminsPage() {
         <div>
           <h2 className="text-2xl font-bold text-slate-900">Manage Admins</h2>
           <p className="text-sm text-slate-500">
-            Create and manage view-only basic admin accounts. Stored securely in Google Sheets (<code>Admin_Users</code>).
+            Create and manage view-only basic admin accounts.
           </p>
         </div>
         <button
@@ -183,7 +180,7 @@ export default function ManageAdminsPage() {
       <div className="flex items-start gap-2.5 p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
         <Eye className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
         <span>
-          <strong>Basic Admin Permissions (Enforced Server-Side):</strong> Can view the dashboard, admissions list, uploaded documents, notifications, and export CSVs.{" "}
+          <strong>Basic Admin Permissions:</strong> Can view the dashboard, admissions list, uploaded documents, notifications, and export CSVs.{" "}
           <strong>Cannot</strong> edit CMS, theme, profile, change password, or approve/reject/delete admissions.
         </span>
       </div>
@@ -292,7 +289,7 @@ export default function ManageAdminsPage() {
         isOpen={addOpen}
         onClose={() => setAddOpen(false)}
         title="Add Basic Admin (View Only)"
-        subtitle="Creates a read-only login stored with a salted scrypt hash in Google Sheets."
+        subtitle="Creates a view-only admin login for your academy team."
         maxWidth="max-w-md"
       >
         <form onSubmit={handleCreate} autoComplete="off" className="space-y-4">
@@ -364,7 +361,7 @@ export default function ManageAdminsPage() {
         isOpen={Boolean(resetTarget)}
         onClose={() => setResetTarget(null)}
         title={`Reset Password: ${resetTarget?.username || ""}`}
-        subtitle="Sets a new salted scrypt password hash in Google Sheets immediately."
+        subtitle="Set a new password for this admin account."
         maxWidth="max-w-md"
       >
         <form onSubmit={handleResetPassword} autoComplete="off" className="space-y-4">

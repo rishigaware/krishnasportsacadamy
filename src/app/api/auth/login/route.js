@@ -28,8 +28,7 @@ export async function POST(request) {
       return NextResponse.json(
         {
           ok: false,
-          error:
-            "Google Sheets backend is not configured. Set GOOGLE_SHEETS_WEBHOOK_URL in Vercel Environment Variables.",
+          error: "Sign-in service is temporarily unavailable. Please try again later.",
         },
         { status: 503 }
       );

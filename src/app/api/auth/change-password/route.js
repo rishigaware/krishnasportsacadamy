@@ -46,8 +46,7 @@ export async function POST(request) {
     return NextResponse.json({
       ok: true,
       savedToSheet: true,
-      message:
-        "Password updated live inside Google Sheets (Admin_Credentials tab)! No redeploy required.",
+      message: "Password updated successfully.",
     });
   } catch (err) {
     return NextResponse.json(

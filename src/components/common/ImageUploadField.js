@@ -14,8 +14,8 @@ export function ImageUploadField({
   label,
   value,
   onChange,
-  placeholder = "/images/karate-class.jpg or Google Drive URL",
-  hint = "Uploads to Google Drive Website Assets (JPG/PNG/WEBP, max 3 MB) or paste any image URL.",
+  placeholder = "/images/karate-class.jpg or image URL",
+  hint = "Upload JPG, PNG, or WEBP (max 3 MB) or paste any image URL.",
 }) {
   const inputRef = useRef(null);
   const [error, setError] = useState("");
@@ -42,7 +42,7 @@ export function ImageUploadField({
       });
       onChange(uploaded.url);
     } catch (err) {
-      setError(err.message || "Google Drive upload failed.");
+      setError(err.message || "Image upload failed.");
     } finally {
       setUploading(false);
     }
@@ -90,7 +90,7 @@ export function ImageUploadField({
               className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 text-sm font-medium shrink-0 transition disabled:opacity-60"
             >
               {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-              {uploading ? "Uploading..." : "Upload to Drive"}
+              {uploading ? "Uploading..." : "Upload Image"}
             </button>
             <input
               ref={inputRef}

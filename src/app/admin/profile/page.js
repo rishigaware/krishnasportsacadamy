@@ -24,14 +24,14 @@ export default function AdminProfilePage() {
     e.preventDefault();
     try {
       await updateProfile(form);
-      showToast("Super Admin profile saved to Google Sheets.", "success");
+      showToast("Profile updated successfully.", "success");
     } catch (err) {
       showToast(err.message || "Failed to save profile.", "error");
     }
   };
 
   const handleResetSiteContent = async () => {
-    if (!window.confirm("Reset live CMS content and theme settings in Google Sheets back to defaults?")) return;
+    if (!window.confirm("Reset live CMS content and theme settings back to defaults?")) return;
     try {
       await Promise.all([resetCMS(), resetTheme()]);
       showToast("Live CMS & Theme restored to defaults.", "info");
@@ -45,7 +45,7 @@ export default function AdminProfilePage() {
       <div>
         <h2 className="text-2xl font-bold text-slate-900">Super Admin Profile</h2>
         <p className="text-sm text-slate-500">
-          Stored in the <code>Admin_Profile</code> tab of your Google Sheet (never stores passwords).
+          Update your academy administrator display details.
         </p>
       </div>
 
@@ -116,7 +116,7 @@ export default function AdminProfilePage() {
         <div>
           <h3 className="font-bold text-rose-900">Reset Live CMS &amp; Theme</h3>
           <p className="text-xs text-rose-700 mt-0.5">
-            Clears <code>CMS_Data</code> and <code>Theme_Config</code> tabs in Google Sheets so the site returns to defaults.
+            Resets published website content and theme settings back to default values.
           </p>
         </div>
         <button

@@ -54,7 +54,7 @@ export default function AdminCMSPage() {
         <div>
           <h2 className="text-2xl font-bold text-slate-900">Website Content Management (CMS)</h2>
           <p className="text-sm text-slate-500">
-            Changes save to Google Sheets and update every visitor on every device immediately.
+            Changes save immediately and update every visitor on every device.
           </p>
         </div>
         <div className="flex gap-2">

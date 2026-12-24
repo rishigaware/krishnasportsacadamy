@@ -46,14 +46,14 @@ export default function ChangePasswordPage() {
       <div>
         <h2 className="text-2xl font-bold text-slate-900">Change Super Admin Password</h2>
         <p className="text-sm text-slate-500">
-          Updates the salted <code>scrypt</code> password hash directly inside your private Google Sheet (<code>Admin_Credentials</code> tab) — <strong>zero redeploys needed</strong>.
+          Update the Super Admin account password. Changes take effect immediately.
         </p>
       </div>
 
       <div className="flex items-start gap-2.5 p-4 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900">
         <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-sky-600" />
         <span>
-          Both <code>admin_email</code> and <code>admin_password</code> are read live from the private <strong>Admin_Credentials</strong> tab in your Google Sheet. Keep that spreadsheet private and never share it publicly.
+          Choose a strong password that only the academy owner knows. Basic admin passwords can be reset separately from Manage Admins.
         </span>
       </div>
 
@@ -95,14 +95,14 @@ export default function ChangePasswordPage() {
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition"
         >
           {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
-          Save New Password to Sheet
+          Save New Password
         </button>
       </form>
 
       {updated && (
         <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex items-center gap-2.5 text-sm text-emerald-800 font-medium">
           <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-          Password saved as a secure salted hash inside Google Sheets. Use it on your next sign-in!
+          Password updated successfully. Use it on your next sign-in!
         </div>
       )}
     </div>

@@ -72,7 +72,7 @@ export default function AdminLoginPage() {
         </div>
 
         <p className="relative z-10 text-xs text-slate-400">
-          Secured with HttpOnly HMAC-signed sessions • Role-Based Access Control
+          Krishna Sports Academy • Management Portal
         </p>
       </div>
 
@@ -97,7 +97,7 @@ export default function AdminLoginPage() {
             <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
               <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
               <span>
-                <strong>Setup Needed:</strong> Set <code>GOOGLE_SHEETS_WEBHOOK_URL</code> in <code>.env.local</code> / Vercel Environment Variables so admin credentials can be loaded from your Google Sheet.
+                Sign-in service is currently unavailable. Please contact the academy administrator.
               </span>
             </div>
           )}
