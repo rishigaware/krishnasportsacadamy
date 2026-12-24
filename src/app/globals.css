@@ -1,0 +1,189 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --theme-primary: #C81E2E;
+  --theme-secondary: #14181F;
+  --theme-accent: #D97706;
+  --theme-bg: #F8F7F4;
+  --theme-surface: #FFFFFF;
+  --theme-surface-alt: #F1EFEA;
+  --theme-text: #272C35;
+  --theme-heading: #10141A;
+  --theme-header: #0F1318;
+  --theme-header-text: #F8F7F4;
+  --theme-footer: #0B0E12;
+  --theme-footer-text: #D4D7DD;
+  --theme-btn: #C81E2E;
+  --theme-btn-text: #FFFFFF;
+  --theme-btn-hover: #A31624;
+  --theme-border: #E2DFD7;
+  --theme-font-family: 'Inter', system-ui, sans-serif;
+  --theme-heading-font: 'Oswald', system-ui, sans-serif;
+  --theme-heading-size: 100%;
+  --theme-body-size: 16px;
+  --theme-font-weight: 500;
+  --theme-radius: 6px;
+  --theme-section-py: 5rem;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--theme-font-family);
+  font-size: var(--theme-body-size);
+  background-color: var(--theme-bg);
+  color: var(--theme-text);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.public-site h1,
+.public-site h2,
+.public-site h3,
+.public-site .font-display-theme {
+  font-family: var(--theme-heading-font);
+  color: var(--theme-heading);
+}
+
+.public-section {
+  padding-top: var(--theme-section-py);
+  padding-bottom: var(--theme-section-py);
+}
+
+/* Dynamic Theme-Aware Buttons */
+.btn-theme-primary {
+  background-color: var(--theme-btn);
+  color: var(--theme-btn-text);
+  border: 2px solid var(--theme-btn);
+  border-radius: var(--theme-radius);
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.btn-theme-primary:hover {
+  background-color: var(--theme-btn-hover);
+  border-color: var(--theme-btn-hover);
+  transform: translateY(-1px);
+}
+
+[data-btn-style="outline"] .btn-theme-primary {
+  background-color: transparent;
+  color: var(--theme-btn);
+  border: 2px solid var(--theme-btn);
+}
+
+[data-btn-style="outline"] .btn-theme-primary:hover {
+  background-color: var(--theme-btn);
+  color: var(--theme-btn-text);
+}
+
+[data-btn-style="pill"] .btn-theme-primary,
+[data-btn-style="pill"] .btn-theme-secondary {
+  border-radius: 9999px;
+}
+
+[data-btn-style="sharp"] .btn-theme-primary,
+[data-btn-style="sharp"] .btn-theme-secondary {
+  border-radius: 0px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.btn-theme-secondary {
+  background-color: transparent;
+  color: var(--theme-heading);
+  border: 2px solid var(--theme-border);
+  border-radius: var(--theme-radius);
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.btn-theme-secondary:hover {
+  border-color: var(--theme-primary);
+  color: var(--theme-primary);
+}
+
+/* Dynamic Theme-Aware Cards */
+.card-theme {
+  background-color: var(--theme-surface);
+  border-radius: var(--theme-radius);
+  border: 1px solid var(--theme-border);
+  transition: all 0.25s ease;
+}
+
+[data-card-style="elevated"] .card-theme {
+  border-color: transparent;
+  box-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.14);
+}
+
+[data-card-style="flat"] .card-theme {
+  border-color: transparent;
+  box-shadow: none;
+  background-color: var(--theme-surface-alt);
+}
+
+[data-card-style="glass"] .card-theme {
+  background-color: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+[data-theme-mode="light"][data-card-style="glass"] .card-theme {
+  background-color: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+}
+
+.card-theme:hover {
+  transform: translateY(-3px);
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.35);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.55);
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-slide-up {
+  animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s ease-out forwards;
+}

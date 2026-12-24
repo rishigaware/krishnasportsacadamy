@@ -1,0 +1,240 @@
+"use client";
+
+import Link from "next/link";
+import {
+  Users,
+  UserPlus,
+  Clock,
+  CheckCircle2,
+  XCircle,
+  BookOpen,
+  Image as ImageIcon,
+  Palette,
+  FileEdit,
+  ArrowRight,
+  Download,
+} from "lucide-react";
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  PieChart,
+  Pie,
+  Cell,
+  Legend,
+} from "recharts";
+import { useAdmissions, useCMS, useToast } from "@/hooks";
+import { StatusBadge } from "@/components/common/StatusBadge";
+import { MOCK_MONTHLY_CHART_DATA } from "@/mock/mockAdmissions";
+import { formatDate, formatDateTime } from "@/utils/formatters";
+import { exportAdmissionsToCSV } from "@/utils/csvExport";
+
+const PIE_COLORS = ["#3B82F6", "#F59E0B", "#10B981", "#F43F5E"];
+
+export default function AdminDashboardPage() {
+  const { admissions, activities } = useAdmissions();
+  const { cms } = useCMS();
+  const { showToast } = useToast();
+
+  const stats = {
+    total: admissions.length,
+    newCount: admissions.filter((a) => a.status === "New").length,
+    pending: admissions.filter((a) => a.status === "Under Review").length,
+    approved: admissions.filter((a) => a.status === "Approved").length,
+    rejected: admissions.filter((a) => a.status === "Rejected").length,
+    courses: (cms.courses || []).length,
+    gallery: (cms.gallery?.images || []).length,
+  };
+
+  const pieData = [
+    { name: "New", value: stats.newCount },
+    { name: "Under Review", value: stats.pending },
+    { name: "Approved", value: stats.approved },
+    { name: "Rejected", value: stats.rejected },
+  ].filter((d) => d.value > 0);
+
+  const statCards = [
+    { label: "Total Admissions", value: stats.total, icon: Users, color: "bg-slate-900 text-white" },
+    { label: "New Admissions", value: stats.newCount, icon: UserPlus, color: "bg-blue-600 text-white" },
+    { label: "Pending Review", value: stats.pending, icon: Clock, color: "bg-amber-500 text-white" },
+    { label: "Approved", value: stats.approved, icon: CheckCircle2, color: "bg-emerald-600 text-white" },
+    { label: "Rejected", value: stats.rejected, icon: XCircle, color: "bg-rose-600 text-white" },
+    { label: "Total Courses", value: stats.courses, icon: BookOpen, color: "bg-indigo-600 text-white" },
+    { label: "Gallery Images", value: stats.gallery, icon: ImageIcon, color: "bg-teal-600 text-white" },
+  ];
+
+  const handleExport = () => {
+    exportAdmissionsToCSV(admissions);
+    showToast("Exported mock admission data to CSV.", "success");
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header + Quick Actions */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-bold text-slate-900">Academy Overview</h2>
+          <p className="text-sm text-slate-500">
+            Live snapshot of mock admissions, content assets, and academy activity.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/admin/cms"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition"
+          >
+            <FileEdit className="w-4 h-4" /> Edit Website CMS
+          </Link>
+          <Link
+            href="/admin/theme"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 transition"
+          >
+            <Palette className="w-4 h-4" /> Customize Theme
+          </Link>
+          <button
+            type="button"
+            onClick={handleExport}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition"
+          >
+            <Download className="w-4 h-4" /> Export CSV
+          </button>
+        </div>
+      </div>
+
+      {/* Stats Grid */}
+      <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-4">
+        {statCards.map((card) => {
+          const Icon = card.icon;
+          return (
+            <div
+              key={card.label}
+              className="bg-white rounded-xl border border-slate-200 p-4 flex flex-col justify-between gap-3 shadow-sm"
+            >
+              <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${card.color}`}>
+                <Icon className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="text-2xl font-extrabold text-slate-900 leading-none">{card.value}</p>
+                <p className="text-xs text-slate-500 mt-1.5 font-medium">{card.label}</p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Charts */}
+      <div className="grid lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-8 bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h3 className="font-bold text-slate-900">Admissions Trend by Discipline</h3>
+              <p className="text-xs text-slate-500">Illustrative 6-month enrollment distribution</p>
+            </div>
+          </div>
+          <div className="h-72 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={MOCK_MONTHLY_CHART_DATA}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                <XAxis dataKey="month" tick={{ fontSize: 12, fill: "#64748B" }} />
+                <YAxis tick={{ fontSize: 12, fill: "#64748B" }} />
+                <Tooltip
+                  contentStyle={{ borderRadius: 10, border: "1px solid #E2E8F0", fontSize: 12 }}
+                />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Bar dataKey="Karate" fill="#C81E2E" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Taekwondo" fill="#1E293B" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Both" fill="#D97706" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="lg:col-span-4 bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col">
+          <h3 className="font-bold text-slate-900">Application Status Mix</h3>
+          <p className="text-xs text-slate-500 mb-2">Live breakdown from current records</p>
+          <div className="h-64 w-full flex-1">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={pieData}
+                  dataKey="value"
+                  nameKey="name"
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={52}
+                  outerRadius={82}
+                  paddingAngle={4}
+                >
+                  {pieData.map((entry, index) => (
+                    <Cell key={entry.name} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip contentStyle={{ borderRadius: 8, fontSize: 12 }} />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Row: Recent Admissions + Activity */}
+      <div className="grid lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-8 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h3 className="font-bold text-slate-900">Recent Admissions</h3>
+            <Link
+              href="/admin/admissions"
+              className="text-xs font-semibold text-rose-600 hover:underline inline-flex items-center gap-1"
+            >
+              Manage All <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+                <tr>
+                  <th className="px-5 py-3">Student</th>
+                  <th className="px-5 py-3">App ID</th>
+                  <th className="px-5 py-3">Course</th>
+                  <th className="px-5 py-3">Date</th>
+                  <th className="px-5 py-3">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {admissions.slice(0, 5).map((item) => (
+                  <tr key={item.id} className="hover:bg-slate-50 transition">
+                    <td className="px-5 py-3 font-semibold text-slate-900">{item.studentName}</td>
+                    <td className="px-5 py-3 font-mono text-xs text-slate-600">{item.applicationId}</td>
+                    <td className="px-5 py-3 text-slate-600">{item.course}</td>
+                    <td className="px-5 py-3 text-slate-500 text-xs whitespace-nowrap">{formatDate(item.submittedAt)}</td>
+                    <td className="px-5 py-3"><StatusBadge status={item.status} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="lg:col-span-4 bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <h3 className="font-bold text-slate-900">Recent Activity</h3>
+          <div className="space-y-4">
+            {activities.slice(0, 6).map((act) => (
+              <div key={act.id} className="flex gap-3">
+                <span className="w-2 h-2 rounded-full bg-rose-500 mt-1.5 shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-slate-900">{act.title}</p>
+                  <p className="text-xs text-slate-500 leading-snug mt-0.5">{act.detail}</p>
+                  <p className="text-[10px] text-slate-400 mt-0.5">{formatDateTime(act.timestamp)}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
