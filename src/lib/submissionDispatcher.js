@@ -44,48 +44,143 @@ export function resolveCourseSheetTab(course = "") {
   return cleaned || "General Admissions";
 }
 
-function buildEmailHtml({ title, badge, uniqueId, sheetTab, fields, driveFolderUrl, replyEmail, replyName }) {
+function formatFileBytes(bytes) {
+  const b = Number(bytes || 0);
+  if (!b) return "";
+  if (b < 1024) return `${b} B`;
+  if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+  return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function getFileBadge(mimeType = "", fileName = "") {
+  const t = String(mimeType).toLowerCase();
+  const n = String(fileName).toLowerCase();
+  if (t.includes("pdf") || n.endsWith(".pdf")) {
+    return { text: "PDF", bg: "#FEE2E2", fg: "#B91C1C", border: "#FECACA" };
+  }
+  if (t.startsWith("image/") || /\.(jpg|jpeg|png|webp)$/.test(n)) {
+    return { text: "IMG", bg: "#DBEAFE", fg: "#1D4ED8", border: "#BFDBFE" };
+  }
+  return { text: "DOC", bg: "#E2E8F0", fg: "#334155", border: "#CBD5E1" };
+}
+
+function buildDocumentsSectionHtml(uploadedFiles = [], driveFolderUrl = "") {
+  if (!uploadedFiles.length) {
+    return `
+      <div style="margin-top:20px;padding:14px 16px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;font-size:13px;color:#64748b;">
+        No documents were attached with this application.
+      </div>
+    `;
+  }
+
+  const cards = uploadedFiles
+    .map((f) => {
+      const badge = getFileBadge(f.type, f.name);
+      const sizeText = formatFileBytes(f.size);
+      const meta = `${escapeHtml(f.name || "Attached file")}${sizeText ? ` &bull; ${escapeHtml(sizeText)}` : ""}`;
+      const action = f.url
+        ? `<a href="${escapeHtml(f.url)}" target="_blank" style="display:inline-block;padding:7px 14px;background:#C81E2E;color:#FFFFFF;text-decoration:none;font-size:12px;font-weight:bold;border-radius:6px;white-space:nowrap;">View File &#8599;</a>`
+        : `<span style="display:inline-block;padding:6px 12px;background:#F1F5F9;color:#64748B;font-size:11px;font-weight:bold;border-radius:6px;white-space:nowrap;">Metadata only</span>`;
+
+      return `
+        <tr>
+          <td style="padding:0 0 8px 0;">
+            <table role="presentation" style="width:100%;border-collapse:collapse;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:8px;">
+              <tr>
+                <td style="width:54px;padding:12px 0 12px 12px;vertical-align:middle;">
+                  <div style="width:42px;height:42px;line-height:42px;text-align:center;border-radius:8px;font-size:11px;font-weight:bold;letter-spacing:0.5px;background:${badge.bg};color:${badge.fg};border:1px solid ${badge.border};">
+                    ${badge.text}
+                  </div>
+                </td>
+                <td style="padding:12px 10px;vertical-align:middle;">
+                  <div style="font-size:13px;font-weight:bold;color:#0F172A;line-height:1.3;">${escapeHtml(f.label || "Document")}</div>
+                  <div style="font-size:11px;color:#64748B;margin-top:2px;word-break:break-all;">${meta}</div>
+                </td>
+                <td style="padding:12px 12px 12px 6px;vertical-align:middle;text-align:right;width:115px;">
+                  ${action}
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  const folderBtn = driveFolderUrl
+    ? `<div style="margin-top:8px;text-align:right;">
+         <a href="${escapeHtml(driveFolderUrl)}" target="_blank" style="display:inline-block;padding:8px 16px;background:#0F1318;color:#FFFFFF;text-decoration:none;font-size:12px;font-weight:bold;border-radius:6px;">Open Full Student Folder in Drive &#8599;</a>
+       </div>`
+    : "";
+
+  return `
+    <div style="margin-top:22px;padding:16px;background:#F8FAFC;border:1px solid #E2E8F0;border-left:4px solid #C81E2E;border-radius:8px;">
+      <div style="font-size:12px;font-weight:bold;text-transform:uppercase;letter-spacing:0.8px;color:#0F172A;margin-bottom:12px;">
+        &#128206; Uploaded Documents (${uploadedFiles.length})
+      </div>
+      <table role="presentation" style="width:100%;border-collapse:collapse;">
+        ${cards}
+      </table>
+      ${folderBtn}
+    </div>
+  `;
+}
+
+function buildEmailHtml({ title, badge, uniqueId, sheetTab, fields, driveFolderUrl, replyEmail, replyName, uploadedFiles = [], type = "contact" }) {
+  const showDocCards = type === "admission" || uploadedFiles.length > 0;
   const rowsHtml = fields
+    .filter((f) => !(showDocCards && f.label === "Documents"))
     .map(
       (f) => `
         <tr>
-          <td style="padding: 8px 10px; font-weight: bold; width: 155px; background: #f8fafc; border: 1px solid #e2e8f0; vertical-align: top;">${escapeHtml(f.label)}</td>
-          <td style="padding: 8px 10px; border: 1px solid #e2e8f0; white-space: pre-wrap;">${f.isLink && f.value ? `<a href="${escapeHtml(f.href || f.value)}">${escapeHtml(f.value)}</a>` : escapeHtml(f.value || "—")}</td>
+          <td style="padding: 9px 12px; font-weight: bold; width: 155px; background: #f8fafc; border: 1px solid #e2e8f0; vertical-align: top; color: #334155;">${escapeHtml(f.label)}</td>
+          <td style="padding: 9px 12px; border: 1px solid #e2e8f0; white-space: pre-wrap; color: #0f172a;">${f.isLink && f.value ? `<a href="${escapeHtml(f.href || f.value)}">${escapeHtml(f.value)}</a>` : escapeHtml(f.value || "—")}</td>
         </tr>
       `
     )
     .join("");
 
-  const driveHtml = driveFolderUrl
-    ? `<p style="margin: 16px 0 0; padding: 12px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; font-size: 13px;">
-         <strong>Google Drive Folder:</strong> <a href="${escapeHtml(driveFolderUrl)}">Open segregated folder for ${escapeHtml(uniqueId)}</a>
-       </p>`
-    : "";
+  const docsHtml = showDocCards ? buildDocumentsSectionHtml(uploadedFiles, driveFolderUrl) : "";
+
+  const driveHtml =
+    driveFolderUrl && !showDocCards
+      ? `<div style="margin: 18px 0 0; padding: 12px 14px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; font-size: 13px;">
+           <strong>Google Drive Folder:</strong> <a href="${escapeHtml(driveFolderUrl)}" style="color: #1d4ed8; font-weight: bold; text-decoration: none;">Open segregated folder for ${escapeHtml(uniqueId)} &#8599;</a>
+         </div>`
+      : "";
 
   return `
-    <div style="font-family: Arial, sans-serif; max-width: 640px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden;">
+    <div style="font-family: Arial, sans-serif; max-width: 650px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background: #ffffff;">
       <div style="background: #0f1318; color: #ffffff; padding: 20px 24px; border-bottom: 4px solid #c81e2e;">
-        <h2 style="margin: 0; font-size: 20px; letter-spacing: 0.5px;">Krishna Sports Academy</h2>
-        <p style="margin: 4px 0 0; font-size: 12px; color: #fbbf24; text-transform: uppercase; letter-spacing: 1.2px;">${escapeHtml(badge)}</p>
+        <h2 style="margin: 0; font-size: 20px; letter-spacing: 0.4px;">Krishna Sports Academy</h2>
+        <p style="margin: 5px 0 0; font-size: 11px; color: #fbbf24; text-transform: uppercase; letter-spacing: 1.2px;">${escapeHtml(badge)}</p>
       </div>
-      <div style="padding: 24px; background: #ffffff; color: #1e293b;">
+      <div style="padding: 22px 24px; background: #ffffff; color: #1e293b;">
         <p style="margin: 0 0 14px; font-size: 14px;">${escapeHtml(title)} (Sheet Tab: <strong>${escapeHtml(sheetTab)}</strong>)</p>
         <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
           ${rowsHtml}
         </table>
+        ${docsHtml}
         ${driveHtml}
       </div>
-      <div style="background: #f1f5f9; padding: 12px 24px; font-size: 12px; color: #64748b;">
+      <div style="background: #f1f5f9; padding: 12px 24px; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0;">
         ${replyEmail ? `Reply directly to this email to reach ${escapeHtml(replyName || replyEmail)} (${escapeHtml(replyEmail)}).` : "Automated notification from Krishna Sports Academy."}
       </div>
     </div>
   `;
 }
 
-function buildEmailText({ title, sheetTab, fields, driveFolderUrl }) {
+function buildEmailText({ title, sheetTab, fields, driveFolderUrl, uploadedFiles = [] }) {
   const lines = [title, `Sheet Tab: ${sheetTab}`, ""];
   for (const f of fields) {
+    if (uploadedFiles.length > 0 && f.label === "Documents") continue;
     lines.push(`${f.label}: ${f.value || "—"}`);
+  }
+  if (uploadedFiles.length > 0) {
+    lines.push("", "Uploaded Documents:");
+    for (const u of uploadedFiles) {
+      lines.push(`- ${u.label} (${u.name})${u.url ? `: ${u.url}` : ""}`);
+    }
   }
   if (driveFolderUrl) {
     lines.push("", `Google Drive Folder: ${driveFolderUrl}`);
@@ -210,6 +305,7 @@ export async function dispatchSubmission({
   const errors = [];
   let sheetSaved = false;
   let driveFolderUrl = "";
+  let uploadedFiles = [];
   let emailSent = false;
   let emailProvider = null;
 
@@ -250,6 +346,7 @@ export async function dispatchSubmission({
       }
       sheetSaved = true;
       driveFolderUrl = data.driveFolderUrl || "";
+      uploadedFiles = Array.isArray(data.uploadedFiles) ? data.uploadedFiles : [];
       if (data.emailSent) {
         emailSent = true;
         emailProvider = "google-apps-script";
@@ -261,6 +358,17 @@ export async function dispatchSubmission({
 
   // If dedicated email provider is configured (or Apps Script didn't send email), try dedicated providers
   if (!emailSent) {
+    const fallbackDocs =
+      uploadedFiles.length > 0
+        ? uploadedFiles
+        : documents.map((d) => ({
+            label: d.label,
+            name: d.name,
+            type: d.type,
+            size: d.size,
+            url: "",
+          }));
+
     const emailHtml = buildEmailHtml({
       title: emailTitle,
       badge: emailBadge,
@@ -270,8 +378,16 @@ export async function dispatchSubmission({
       driveFolderUrl,
       replyEmail: replyTo,
       replyName,
+      uploadedFiles: fallbackDocs,
+      type,
     });
-    const emailText = buildEmailText({ title: emailTitle, sheetTab, fields, driveFolderUrl });
+    const emailText = buildEmailText({
+      title: emailTitle,
+      sheetTab,
+      fields,
+      driveFolderUrl,
+      uploadedFiles: fallbackDocs,
+    });
 
     const senders = [
       () => sendViaSmtp({ emailSubject, emailHtml, emailText, replyTo, recipient }),
@@ -301,6 +417,7 @@ export async function dispatchSubmission({
     sheetTab,
     folderCategory: folderCategory || sheetTab,
     driveFolderUrl,
+    uploadedFiles,
     recipient,
     emailSent,
     emailProvider,
