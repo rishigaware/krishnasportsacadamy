@@ -109,7 +109,7 @@ function buildDocumentsSectionHtml(uploadedFiles = [], driveFolderUrl = "") {
 
   const folderBtn = driveFolderUrl
     ? `<div style="margin-top:8px;text-align:right;">
-         <a href="${escapeHtml(driveFolderUrl)}" target="_blank" style="display:inline-block;padding:8px 16px;background:#0F1318;color:#FFFFFF;text-decoration:none;font-size:12px;font-weight:bold;border-radius:6px;">Open Full Student Folder in Drive &#8599;</a>
+         <a href="${escapeHtml(driveFolderUrl)}" target="_blank" style="display:inline-block;padding:8px 16px;background:#0F1318;color:#FFFFFF;text-decoration:none;font-size:12px;font-weight:bold;border-radius:6px;">Open Application Folder in Drive &#8599;</a>
        </div>`
     : "";
 
@@ -145,7 +145,7 @@ function buildEmailHtml({ title, badge, uniqueId, sheetTab, fields, driveFolderU
   const driveHtml =
     driveFolderUrl && !showDocCards
       ? `<div style="margin: 18px 0 0; padding: 12px 14px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; font-size: 13px;">
-           <strong>Google Drive Folder:</strong> <a href="${escapeHtml(driveFolderUrl)}" style="color: #1d4ed8; font-weight: bold; text-decoration: none;">Open segregated folder for ${escapeHtml(uniqueId)} &#8599;</a>
+           <strong>Google Drive Folder:</strong> <a href="${escapeHtml(driveFolderUrl)}" style="color: #1d4ed8; font-weight: bold; text-decoration: none;">Open Application Folder (${escapeHtml(uniqueId)}) &#8599;</a>
          </div>`
       : "";
 
@@ -281,7 +281,7 @@ function hasDedicatedEmailConfig() {
 
 /**
  * Unified server-side dispatcher for ALL forms (Contact + Karate/Taekwondo/Both admissions).
- * 1) Sends data to Google Apps Script webhook -> creates segregated Drive folder + appends row to tab
+ * 1) Sends data to Google Apps Script webhook -> creates organized Drive folder + appends row to tab
  * 2) Sends email notification to tyrion.mastermind@gmail.com (with zero duplicates)
  */
 export async function dispatchSubmission({
@@ -426,7 +426,7 @@ export async function dispatchSubmission({
     configured,
     warnings: errors.length > 0 ? errors : undefined,
     message: !configured
-      ? `Validated in demo mode (${sheetTab} tab). Configure GOOGLE_SHEETS_WEBHOOK_URL and/or an email provider in .env.local or Vercel to enable live Sheets, Drive folder segregation, and emails to ${recipient}.`
+      ? `Validated in demo mode (${sheetTab} tab). Configure GOOGLE_SHEETS_WEBHOOK_URL and/or an email provider in .env.local or Vercel to enable live Sheets, Drive folders, and emails to ${recipient}.`
       : "Submission processed successfully.",
   };
 }

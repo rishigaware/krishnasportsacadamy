@@ -219,7 +219,7 @@ export function AdmissionForm() {
         <div className="flex items-start gap-2.5 text-left p-4 rounded-theme bg-amber-500/10 border border-amber-500/25 text-xs text-amber-800 dark:text-amber-300">
           <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
           <span>
-            <strong>Storage Notice:</strong> Selected documents are never saved inside browser <code>localStorage</code>. When the Google Sheets/Drive webhook is configured, files are stored securely inside this student&apos;s segregated Google Drive folder; otherwise they remain local browser previews only.
+            <strong>Storage Notice:</strong> Selected documents are never saved inside browser <code>localStorage</code>. When the Google Sheets/Drive webhook is configured, files are stored securely inside this student&apos;s dedicated Google Drive folder; otherwise they remain local browser previews only.
           </span>
         </div>
 

@@ -311,7 +311,7 @@ function AdmissionsManagerContent() {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 font-semibold text-sky-700 hover:underline"
                   >
-                    Open Segregated Drive Folder <ExternalLink className="w-3.5 h-3.5" />
+                    Open Application Folder <ExternalLink className="w-3.5 h-3.5" />
                   </a>
                 )}
               </div>

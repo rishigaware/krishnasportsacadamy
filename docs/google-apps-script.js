@@ -1,5 +1,5 @@
 /**
- * Krishna Sports Academy — Unified Google Sheets + Drive Folder Segregation + Email Webhook
+ * Krishna Sports Academy — Unified Google Sheets + Google Drive + Email Webhook
  * ------------------------------------------------------------------------------------------
  * One single free Google Apps Script handles:
  *   1) Contact Form Inquiries     -> Tab: "Contact Inquiries" | Drive: .../Contact Inquiries/<ID> - <Name>
@@ -131,7 +131,7 @@ function getFileBadge_(mimeType, fileName) {
   return { text: "DOC", bg: "#E2E8F0", fg: "#334155", border: "#CBD5E1" };
 }
 
-function createSegregatedSubmissionFolder_(categoryName, uniqueId, personName, fields, documents) {
+function createSubmissionFolder_(categoryName, uniqueId, personName, fields, documents) {
   var root = getOrCreateFolder_(DriveApp.getRootFolder(), ROOT_DRIVE_FOLDER_NAME);
   var categoryFolder = getOrCreateFolder_(root, categoryName);
   var recordFolderName = sanitizeName_(uniqueId + " - " + (personName || "Submission"));
@@ -139,7 +139,7 @@ function createSegregatedSubmissionFolder_(categoryName, uniqueId, personName, f
 
   // Save a readable summary file inside the unique submission folder
   var lines = [
-    "Krishna Sports Academy — Segregated Submission Record",
+    "Krishna Sports Academy — Official Submission Record",
     "Category / Tab: " + categoryName,
     "Unique ID: " + uniqueId,
     "------------------------------------------------------------",
@@ -257,7 +257,7 @@ function buildDocumentsHtml_(uploadedFiles, driveFolderUrl) {
     ? '<div style="margin-top:8px;text-align:right;">' +
       '<a href="' +
       escapeHtml_(driveFolderUrl) +
-      '" target="_blank" style="display:inline-block;padding:8px 16px;background:#0F1318;color:#FFFFFF;text-decoration:none;font-size:12px;font-weight:bold;border-radius:6px;">Open Full Student Folder in Drive &#8599;</a>' +
+      '" target="_blank" style="display:inline-block;padding:8px 16px;background:#0F1318;color:#FFFFFF;text-decoration:none;font-size:12px;font-weight:bold;border-radius:6px;">Open Application Folder in Drive &#8599;</a>' +
       "</div>"
     : "";
 
@@ -313,7 +313,7 @@ function sendNotificationEmail_(recipient, subject, fields, sheetTab, driveFolde
   if (driveFolderUrl && !hasDocs) {
     driveBlock =
       '<div style="margin:18px 0 0;padding:12px 14px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;font-size:13px;">' +
-      '<strong>Google Drive Folder:</strong> <a href="' + escapeHtml_(driveFolderUrl) + '" style="color:#1d4ed8;font-weight:bold;text-decoration:none;">Open segregated folder &#8599;</a></div>';
+      '<strong>Google Drive Folder:</strong> <a href="' + escapeHtml_(driveFolderUrl) + '" style="color:#1d4ed8;font-weight:bold;text-decoration:none;">Open Application Folder &#8599;</a></div>';
     textLines.push("", "Google Drive Folder: " + driveFolderUrl);
   } else if (driveFolderUrl) {
     textLines.push("", "Full Google Drive Folder: " + driveFolderUrl);
@@ -368,8 +368,8 @@ function doPost(e) {
     var recipient = String(payload.recipientEmail || RECIPIENT_EMAIL).trim();
     var personName = type === "admission" ? rec.studentName : rec.name;
 
-    // 1. Create unique segregated folder inside Google Drive under Root -> Course/Contact Category -> UniqueID - Name
-    var folderResult = createSegregatedSubmissionFolder_(
+    // 1. Create unique folder inside Google Drive under Root -> Course/Contact Category -> UniqueID - Name
+    var folderResult = createSubmissionFolder_(
       folderCategory,
       uniqueId,
       personName,

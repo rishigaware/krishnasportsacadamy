@@ -46,7 +46,7 @@ export function AdmissionsProvider({ children }) {
   const submitAdmission = useCallback(
     async (formData, documents = []) => {
       // Call the real Next.js backend route (/api/admissions)
-      // which saves to the course's Google Sheet tab, creates a segregated Drive folder,
+      // which saves to the course's Google Sheet tab, creates a dedicated Drive folder,
       // and sends email notification to tyrion.mastermind@gmail.com when env vars are set.
       const apiRes = await admissionService.submitAdmissionApplication({
         ...formData,

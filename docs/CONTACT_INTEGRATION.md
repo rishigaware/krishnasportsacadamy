@@ -27,7 +27,7 @@ And **every** request sends a formatted HTML email notification to **`tyrion.mas
 
 ---
 
-## Segregated Google Drive Folder Structure (Created Automatically)
+## Google Drive Folder Structure (Created Automatically)
 
 ```text
 Google Drive/
