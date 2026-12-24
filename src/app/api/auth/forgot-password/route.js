@@ -13,12 +13,18 @@ export async function POST(request) {
     if (isSheetsDbConfigured()) {
       try {
         const cfg = await getSheetAuthConfig();
-        if (email && email === cfg.adminEmail) {
+        const matchesOwner =
+          email &&
+          (email === cfg.adminEmail ||
+            email === String(cfg.recipientEmail || "").trim().toLowerCase());
+        if (matchesOwner) {
           await callSheetsDb("sendEmail", {
-            to: cfg.adminEmail,
+            to: cfg.recipientEmail || ACCOUNT_CONFIG.defaultEmail,
             subject: "[Krishna Sports Academy] Super Admin Password Reset Instructions",
             text:
-              "A password reset was requested for the Krishna Sports Academy Super Admin panel.\n\n" +
+              "A password reset was requested for the Krishna Sports Academy Super Admin account (" +
+              cfg.adminEmail +
+              ").\n\n" +
               "Open your private Google Sheet -> tab 'Admin_Credentials' and edit the 'admin_password' row.\n" +
               "Sheet URL: " + ACCOUNT_CONFIG.defaultSheetUrl + "\n\n" +
               "Changes take effect immediately with zero redeploys.",
@@ -32,7 +38,7 @@ export async function POST(request) {
     return NextResponse.json({
       ok: true,
       message:
-        "If that matches the Super Admin email in Google Sheets, reset instructions have been sent. You can also edit 'admin_password' directly in the private Admin_Credentials sheet tab.",
+        "If that matches the Super Admin username or recovery email, reset instructions have been sent to the academy owner's email.",
     });
   } catch (err) {
     return NextResponse.json(

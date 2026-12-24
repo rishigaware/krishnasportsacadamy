@@ -108,10 +108,6 @@ export function AdmissionsProvider({ children }) {
     []
   );
 
-  const resetAdmissions = useCallback(async () => {
-    await loadFeed();
-  }, [loadFeed]);
-
   return (
     <AdmissionsContext.Provider
       value={{
@@ -123,7 +119,6 @@ export function AdmissionsProvider({ children }) {
         updateAdmissionStatus,
         updateAdmissionNotes,
         deleteAdmission,
-        resetAdmissions,
       }}
     >
       {children}

@@ -76,9 +76,9 @@ export default function AdminProfilePage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Email (Read-Only)</label>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Username (Read-Only)</label>
             <input
-              type="email"
+              type="text"
               readOnly
               value={form.email}
               className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600"

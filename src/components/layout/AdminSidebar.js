@@ -11,6 +11,7 @@ import {
   UserCircle,
   KeyRound,
   ArrowRightLeft,
+  ShieldCheck,
   LogOut,
   ExternalLink,
   PanelLeftClose,
@@ -23,6 +24,7 @@ import { LogoMark } from "@/components/common/LogoMark";
 const NAV_GROUPS = [
   {
     title: "Overview",
+    superOnly: false,
     links: [
       { href: "/admin/dashboard", label: "Dashboard", icon: LayoutDashboard },
       { href: "/admin/admissions", label: "Admissions", icon: Users, showBadge: true },
@@ -30,14 +32,17 @@ const NAV_GROUPS = [
   },
   {
     title: "Website",
+    superOnly: true,
     links: [
       { href: "/admin/cms", label: "Website CMS", icon: FileEdit },
       { href: "/admin/theme", label: "Theme Customizer", icon: Palette },
     ],
   },
   {
-    title: "Account",
+    title: "Account & Access",
+    superOnly: true,
     links: [
+      { href: "/admin/admins", label: "Manage Admins", icon: ShieldCheck },
       { href: "/admin/profile", label: "Admin Profile", icon: UserCircle },
       { href: "/admin/change-password", label: "Change Password", icon: KeyRound },
       { href: "/admin/account-migration", label: "Account & Switch", icon: ArrowRightLeft },
@@ -47,10 +52,13 @@ const NAV_GROUPS = [
 
 export function AdminSidebar({ collapsed, setCollapsed, mobileOpen, setMobileOpen }) {
   const pathname = usePathname();
-  const { logout } = useAuth();
+  const { logout, isSuperAdmin } = useAuth();
   const { cms } = useCMS();
   const { admissions } = useAdmissions();
   const newCount = admissions.filter((a) => a.status === "New").length;
+
+  const visibleGroups = NAV_GROUPS.filter((g) => !g.superOnly || isSuperAdmin);
+  const roleLabel = isSuperAdmin ? "Super Admin" : "View-Only Admin";
 
   useEffect(() => {
     setMobileOpen(false);
@@ -72,7 +80,7 @@ export function AdminSidebar({ collapsed, setCollapsed, mobileOpen, setMobileOpe
 
   const renderLinks = (isMobile = false) => (
     <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
-      {NAV_GROUPS.map((group) => (
+      {visibleGroups.map((group) => (
         <div key={group.title} className="space-y-1">
           {(!collapsed || isMobile) && (
             <p className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
@@ -157,8 +165,12 @@ export function AdminSidebar({ collapsed, setCollapsed, mobileOpen, setMobileOpe
                 <p className="text-sm font-extrabold text-slate-900 truncate tracking-tight">
                   KSA Admin
                 </p>
-                <p className="text-[10px] font-bold text-rose-600 uppercase tracking-wider">
-                  Super Admin
+                <p
+                  className={`text-[10px] font-bold uppercase tracking-wider ${
+                    isSuperAdmin ? "text-rose-600" : "text-slate-500"
+                  }`}
+                >
+                  {roleLabel}
                 </p>
               </div>
             )}
@@ -194,8 +206,12 @@ export function AdminSidebar({ collapsed, setCollapsed, mobileOpen, setMobileOpe
                 <LogoMark logoUrl={cms.header.logoUrl} name={cms.header.academyName} size={34} />
                 <div>
                   <p className="text-sm font-extrabold text-slate-900">KSA Admin</p>
-                  <p className="text-[10px] font-bold text-rose-600 uppercase tracking-wider">
-                    Super Admin
+                  <p
+                    className={`text-[10px] font-bold uppercase tracking-wider ${
+                      isSuperAdmin ? "text-rose-600" : "text-slate-500"
+                    }`}
+                  >
+                    {roleLabel}
                   </p>
                 </div>
               </div>

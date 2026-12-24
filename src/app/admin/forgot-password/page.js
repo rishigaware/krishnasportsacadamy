@@ -2,20 +2,33 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Mail, CheckCircle2, Loader2 } from "lucide-react";
+import { ArrowLeft, User, CheckCircle2, Loader2 } from "lucide-react";
 import { authService } from "@/services/authService";
 
 export default function ForgotPasswordPage() {
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
+  const [message, setMessage] = useState("");
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    await authService.requestPasswordReset(email);
-    setLoading(false);
-    setSent(true);
+    try {
+      const res = await authService.requestPasswordReset(identifier);
+      setMessage(
+        res?.message ||
+          "If that matches the Super Admin username or recovery email, reset instructions have been sent."
+      );
+      setSent(true);
+    } catch {
+      setMessage(
+        "If that matches the Super Admin username or recovery email, reset instructions have been sent."
+      );
+      setSent(true);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -31,9 +44,10 @@ export default function ForgotPasswordPage() {
         {sent ? (
           <div className="text-center space-y-3 py-4">
             <CheckCircle2 className="w-12 h-12 text-emerald-400 mx-auto" />
-            <h1 className="text-xl font-bold">Reset Simulation Complete</h1>
-            <p className="text-sm text-slate-400">
-              In a live backend environment, a password reset link would be sent to <strong>{email}</strong>. No email was actually dispatched in this demo.
+            <h1 className="text-xl font-bold">Request Submitted</h1>
+            <p className="text-sm text-slate-400">{message}</p>
+            <p className="text-xs text-slate-500">
+              Basic admin accounts cannot self-reset passwords — contact the Super Admin to reset your password.
             </p>
             <Link
               href="/admin/login"
@@ -47,30 +61,32 @@ export default function ForgotPasswordPage() {
             <div>
               <h1 className="text-2xl font-bold">Forgot Password</h1>
               <p className="text-sm text-slate-400 mt-1">
-                Enter your Super Admin email to receive password reset instructions.
+                Enter the Super Admin username or recovery email to send reset instructions to the academy owner.
               </p>
             </div>
             <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                  Admin Email
+                  Username or Recovery Email
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5" />
+                  <User className="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5" />
                   <input
-                    type="email"
+                    type="text"
                     required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    value={identifier}
+                    onChange={(e) => setIdentifier(e.target.value)}
                     autoComplete="off"
-                    className="w-full rounded-lg bg-slate-950 border border-slate-700 pl-10 pr-4 py-3 text-sm text-white focus:outline-none focus:border-rose-500"
+                    autoCapitalize="none"
+                    placeholder="Enter username or email"
+                    className="w-full rounded-lg bg-slate-950 border border-slate-700 pl-10 pr-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-rose-500"
                   />
                 </div>
               </div>
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition"
+                className="w-full py-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition disabled:opacity-60"
               >
                 {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                 Send Reset Instructions

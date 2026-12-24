@@ -6,6 +6,9 @@ import { callSheetsDb, isSheetsDbConfigured } from "@/lib/sheetsDb";
 export const SESSION_COOKIE_NAME = "ksa_admin_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
+export const ROLE_SUPER_ADMIN = "super_admin";
+export const ROLE_BASIC_ADMIN = "admin";
+
 function getSessionSecret() {
   return (
     process.env.ADMIN_SESSION_SECRET ||
@@ -23,7 +26,9 @@ function safeEqual(a, b) {
 
 export function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString("hex");
-  const hash = crypto.scryptSync(String(password), Buffer.from(salt, "hex"), 64).toString("hex");
+  const hash = crypto
+    .scryptSync(String(password), Buffer.from(salt, "hex"), 64)
+    .toString("hex");
   return `scrypt:${salt}:${hash}`;
 }
 
@@ -35,7 +40,9 @@ export function verifyPasswordAgainstStored(plainPassword, storedValue) {
   if (stored.startsWith("scrypt:")) {
     const [, saltHex, storedHashHex] = stored.split(":");
     if (!saltHex || !storedHashHex) return false;
-    const derived = crypto.scryptSync(pwd, Buffer.from(saltHex, "hex"), 64).toString("hex");
+    const derived = crypto
+      .scryptSync(pwd, Buffer.from(saltHex, "hex"), 64)
+      .toString("hex");
     return safeEqual(derived, storedHashHex);
   }
 
@@ -44,16 +51,19 @@ export function verifyPasswordAgainstStored(plainPassword, storedValue) {
 }
 
 export function isAdminAuthConfigured() {
-  return isSheetsDbConfigured() || Boolean(process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD_HASH);
+  return (
+    isSheetsDbConfigured() ||
+    Boolean(process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD_HASH)
+  );
 }
 
 export function getConfiguredAdminEmail() {
-  return (process.env.ADMIN_EMAIL || ACCOUNT_CONFIG.defaultEmail).trim().toLowerCase();
+  return (process.env.ADMIN_EMAIL || "superadmin").trim().toLowerCase();
 }
 
 /**
  * Fetches active Super Admin credentials & notification email directly from
- * Google Sheets (`Admin_Credentials` tab) so email & password can be changed
+ * Google Sheets (`Admin_Credentials` tab) so username & password can be changed
  * live inside the Sheet with ZERO Vercel env edits or redeploys.
  */
 export async function getSheetAuthConfig() {
@@ -61,8 +71,11 @@ export async function getSheetAuthConfig() {
     return {
       source: "env",
       adminEmail: getConfiguredAdminEmail(),
-      adminPassword: process.env.ADMIN_PASSWORD_HASH || process.env.ADMIN_PASSWORD || "",
-      recipientEmail: (process.env.CONTACT_RECIPIENT_EMAIL || ACCOUNT_CONFIG.defaultEmail).trim(),
+      adminPassword:
+        process.env.ADMIN_PASSWORD_HASH || process.env.ADMIN_PASSWORD || "",
+      recipientEmail: (
+        process.env.CONTACT_RECIPIENT_EMAIL || ACCOUNT_CONFIG.defaultEmail
+      ).trim(),
     };
   }
 
@@ -70,9 +83,11 @@ export async function getSheetAuthConfig() {
     const res = await callSheetsDb("getAdminAuth");
     return {
       source: "google-sheets",
-      adminEmail: String(res?.adminEmail || ACCOUNT_CONFIG.defaultEmail).trim().toLowerCase(),
+      adminEmail: String(res?.adminEmail || "superadmin").trim().toLowerCase(),
       adminPassword: String(res?.adminPassword || "").trim(),
-      recipientEmail: String(res?.recipientEmail || res?.adminEmail || ACCOUNT_CONFIG.defaultEmail).trim(),
+      recipientEmail: String(
+        res?.recipientEmail || ACCOUNT_CONFIG.defaultEmail
+      ).trim(),
     };
   } catch (err) {
     throw new Error(
@@ -81,14 +96,75 @@ export async function getSheetAuthConfig() {
   }
 }
 
-export async function verifyAdminCredentials(email, password) {
+export async function verifyAdminCredentials(username, password) {
   const cfg = await getSheetAuthConfig();
-  const normalizedEmail = String(email || "").trim().toLowerCase();
-  if (!safeEqual(normalizedEmail, cfg.adminEmail)) {
+  const normalizedUsername = String(username || "").trim().toLowerCase();
+  if (!safeEqual(normalizedUsername, cfg.adminEmail)) {
     return { valid: false, adminEmail: cfg.adminEmail };
   }
   const ok = verifyPasswordAgainstStored(password, cfg.adminPassword);
-  return { valid: ok, adminEmail: cfg.adminEmail, recipientEmail: cfg.recipientEmail };
+  return {
+    valid: ok,
+    adminEmail: cfg.adminEmail,
+    recipientEmail: cfg.recipientEmail,
+  };
+}
+
+/**
+ * Verifies login against:
+ *  1) Super Admin (`Admin_Credentials` tab) -> role: "super_admin"
+ *  2) Basic Admin users (`Admin_Users` tab, status === "active") -> role: "admin"
+ */
+export async function verifyAnyAdminCredentials(username, password) {
+  const normalized = String(username || "").trim().toLowerCase();
+  if (!normalized || !password) {
+    return { valid: false };
+  }
+
+  const cfg = await getSheetAuthConfig();
+  if (safeEqual(normalized, cfg.adminEmail)) {
+    const ok = verifyPasswordAgainstStored(password, cfg.adminPassword);
+    if (ok) {
+      return {
+        valid: true,
+        role: ROLE_SUPER_ADMIN,
+        username: cfg.adminEmail,
+        displayName: "Super Admin",
+        recipientEmail: cfg.recipientEmail,
+      };
+    }
+    return { valid: false };
+  }
+
+  // Check read-only basic admins in `Admin_Users` tab
+  if (isSheetsDbConfigured()) {
+    try {
+      const res = await callSheetsDb("listAdminUsers", { includeHashes: true });
+      const users = Array.isArray(res?.users) ? res.users : [];
+      const match = users.find(
+        (u) => String(u?.username || "").trim().toLowerCase() === normalized
+      );
+      if (match) {
+        if (String(match.status || "active").toLowerCase() !== "active") {
+          return { valid: false, disabled: true };
+        }
+        const ok = verifyPasswordAgainstStored(password, match.passwordHash);
+        if (ok) {
+          return {
+            valid: true,
+            role: ROLE_BASIC_ADMIN,
+            username: match.username,
+            displayName: match.displayName || match.username,
+            recipientEmail: cfg.recipientEmail,
+          };
+        }
+      }
+    } catch {
+      // Apps Script not yet upgraded with listAdminUsers; fail closed
+    }
+  }
+
+  return { valid: false };
 }
 
 function signPayload(base64Payload) {
@@ -98,15 +174,23 @@ function signPayload(base64Payload) {
     .digest("base64url");
 }
 
-export function createSessionToken(email) {
+export function createSessionToken(
+  username,
+  role = ROLE_SUPER_ADMIN,
+  displayName = ""
+) {
   const now = Math.floor(Date.now() / 1000);
   const payload = {
-    email,
-    role: "super_admin",
+    email: username,
+    username,
+    role: role === ROLE_BASIC_ADMIN ? ROLE_BASIC_ADMIN : ROLE_SUPER_ADMIN,
+    displayName: displayName || (role === ROLE_SUPER_ADMIN ? "Super Admin" : username),
     iat: now,
     exp: now + SESSION_TTL_SECONDS,
   };
-  const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString(
+    "base64url"
+  );
   const sig = signPayload(encoded);
   return `${encoded}.${sig}`;
 }
@@ -120,11 +204,20 @@ export function verifySessionToken(token) {
   if (!safeEqual(sig, expectedSig)) return null;
 
   try {
-    const payload = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8"));
+    const payload = JSON.parse(
+      Buffer.from(encoded, "base64url").toString("utf8")
+    );
     const now = Math.floor(Date.now() / 1000);
     if (!payload.exp || payload.exp < now) return null;
-    if (!payload.email) return null;
-    return payload;
+    const identity = payload.username || payload.email;
+    if (!identity) return null;
+    return {
+      ...payload,
+      username: identity,
+      email: payload.email || identity,
+      role:
+        payload.role === ROLE_BASIC_ADMIN ? ROLE_BASIC_ADMIN : ROLE_SUPER_ADMIN,
+    };
   } catch {
     return null;
   }
@@ -139,6 +232,26 @@ export function getSessionFromRequest(request) {
   return null;
 }
 
+/**
+ * Allows either Super Admin or Basic View-Only Admin (read-only endpoints).
+ */
+export function requireAnyAdmin(request) {
+  const session = getSessionFromRequest(request);
+  if (!session) {
+    return {
+      session: null,
+      errorResponse: NextResponse.json(
+        { ok: false, error: "Unauthorized: please sign in." },
+        { status: 401 }
+      ),
+    };
+  }
+  return { session, errorResponse: null };
+}
+
+/**
+ * Restricts write/customization/admin-management endpoints strictly to Super Admin.
+ */
 export function requireSuperAdmin(request) {
   const session = getSessionFromRequest(request);
   if (!session) {
@@ -147,6 +260,19 @@ export function requireSuperAdmin(request) {
       errorResponse: NextResponse.json(
         { ok: false, error: "Unauthorized: please sign in as Super Admin." },
         { status: 401 }
+      ),
+    };
+  }
+  if (session.role !== ROLE_SUPER_ADMIN) {
+    return {
+      session: null,
+      errorResponse: NextResponse.json(
+        {
+          ok: false,
+          error:
+            "Forbidden: your account has view-only access. Only Super Admin can make changes.",
+        },
+        { status: 403 }
       ),
     };
   }

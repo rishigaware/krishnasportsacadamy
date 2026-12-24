@@ -10,6 +10,8 @@ import {
   ChevronRight,
   UserCircle,
   KeyRound,
+  ShieldCheck,
+  Eye,
   LogOut,
   ExternalLink,
 } from "lucide-react";
@@ -21,6 +23,7 @@ const ROUTE_LABELS = {
   admissions: "Admissions",
   cms: "Website CMS",
   theme: "Theme Customizer",
+  admins: "Manage Admins",
   profile: "Admin Profile",
   "change-password": "Change Password",
   "account-migration": "Account & Switch Guide",
@@ -29,7 +32,7 @@ const ROUTE_LABELS = {
 export function AdminTopbar({ onOpenMobile }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, logout } = useAuth();
+  const { user, logout, isSuperAdmin } = useAuth();
   const { activities, admissions } = useAdmissions();
 
   const [query, setQuery] = useState("");
@@ -96,10 +99,12 @@ export function AdminTopbar({ onOpenMobile }) {
           />
         </form>
 
-        <span className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/70 text-[11px] font-semibold text-emerald-700">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          Sheets Live
-        </span>
+        {!isSuperAdmin && (
+          <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-600">
+            <Eye className="w-3.5 h-3.5" />
+            View Only
+          </span>
+        )}
 
         <Link
           href="/"
@@ -109,7 +114,7 @@ export function AdminTopbar({ onOpenMobile }) {
           Live Site
         </Link>
 
-        {/* Notifications */}
+        {/* Notifications (available to both Super Admin & View-Only Admin) */}
         <div className="relative" ref={notifRef}>
           <button
             type="button"
@@ -129,13 +134,17 @@ export function AdminTopbar({ onOpenMobile }) {
                 <span className="text-xs font-semibold text-rose-600">{newCount} New</span>
               </div>
               <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
-                {activities.slice(0, 5).map((act) => (
-                  <div key={act.id} className="px-4 py-3 hover:bg-slate-50 transition">
-                    <p className="text-xs font-semibold text-slate-900">{act.title}</p>
-                    <p className="text-xs text-slate-500 mt-0.5">{act.detail}</p>
-                    <p className="text-[10px] text-slate-400 mt-1">{formatDateTime(act.timestamp)}</p>
-                  </div>
-                ))}
+                {activities.length === 0 ? (
+                  <p className="px-4 py-6 text-xs text-slate-500 text-center">No recent notifications.</p>
+                ) : (
+                  activities.slice(0, 8).map((act) => (
+                    <div key={act.id} className="px-4 py-3 hover:bg-slate-50 transition">
+                      <p className="text-xs font-semibold text-slate-900">{act.title}</p>
+                      <p className="text-xs text-slate-500 mt-0.5">{act.detail}</p>
+                      <p className="text-[10px] text-slate-400 mt-1">{formatDateTime(act.timestamp)}</p>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           )}
@@ -154,29 +163,42 @@ export function AdminTopbar({ onOpenMobile }) {
               className="w-8 h-8 rounded-full object-cover border border-slate-200"
             />
             <span className="hidden sm:block text-xs font-semibold text-slate-800 max-w-[110px] truncate">
-              {user?.name || "Admin"}
+              {user?.name || user?.username || "Admin"}
             </span>
           </button>
           {profileOpen && (
             <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-2xl border border-slate-200 py-1.5 z-40">
               <div className="px-4 py-2 border-b border-slate-100">
-                <p className="text-sm font-bold text-slate-900 truncate">{user?.name}</p>
-                <p className="text-xs text-slate-500 truncate">{user?.email}</p>
+                <p className="text-sm font-bold text-slate-900 truncate">{user?.name || user?.username}</p>
+                <p className="text-xs text-slate-500 truncate">
+                  {user?.username || user?.email} • {isSuperAdmin ? "Super Admin" : "View Only"}
+                </p>
               </div>
-              <Link
-                href="/admin/profile"
-                onClick={() => setProfileOpen(false)}
-                className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
-              >
-                <UserCircle className="w-4 h-4" /> Profile
-              </Link>
-              <Link
-                href="/admin/change-password"
-                onClick={() => setProfileOpen(false)}
-                className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
-              >
-                <KeyRound className="w-4 h-4" /> Change Password
-              </Link>
+              {isSuperAdmin && (
+                <>
+                  <Link
+                    href="/admin/admins"
+                    onClick={() => setProfileOpen(false)}
+                    className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                  >
+                    <ShieldCheck className="w-4 h-4" /> Manage Admins
+                  </Link>
+                  <Link
+                    href="/admin/profile"
+                    onClick={() => setProfileOpen(false)}
+                    className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                  >
+                    <UserCircle className="w-4 h-4" /> Profile
+                  </Link>
+                  <Link
+                    href="/admin/change-password"
+                    onClick={() => setProfileOpen(false)}
+                    className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                  >
+                    <KeyRound className="w-4 h-4" /> Change Password
+                  </Link>
+                </>
+              )}
               <button
                 type="button"
                 onClick={logout}

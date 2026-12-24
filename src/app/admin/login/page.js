@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ShieldAlert, Lock, Mail, ArrowRight, Loader2, ArrowLeft } from "lucide-react";
+import { ShieldAlert, Lock, User, ArrowRight, Loader2, ArrowLeft } from "lucide-react";
 import { useAuth, useCMS, useToast } from "@/hooks";
 import { LogoMark } from "@/components/common/LogoMark";
 
@@ -13,7 +13,7 @@ export default function AdminLoginPage() {
   const { cms } = useCMS();
   const { showToast } = useToast();
 
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -29,11 +29,16 @@ export default function AdminLoginPage() {
     setError("");
     setLoading(true);
     try {
-      await login({ email, password });
-      showToast("Signed in as Super Admin.", "success");
+      const sess = await login({ username, password });
+      showToast(
+        sess.isSuperAdmin
+          ? "Signed in as Super Admin."
+          : "Signed in with View-Only Admin access.",
+        "success"
+      );
       router.push("/admin/dashboard");
     } catch (err) {
-      setError(err.message || "Invalid email or password.");
+      setError(err.message || "Invalid username or password.");
     } finally {
       setLoading(false);
     }
@@ -53,7 +58,7 @@ export default function AdminLoginPage() {
           <LogoMark logoUrl={cms.header.logoUrl} name={cms.header.academyName} size={42} />
           <div>
             <p className="font-bold text-lg tracking-wide uppercase">{cms.header.academyName}</p>
-            <p className="text-xs text-amber-400 uppercase tracking-widest">Super Admin Console</p>
+            <p className="text-xs text-amber-400 uppercase tracking-widest">Admin Console</p>
           </div>
         </div>
 
@@ -62,12 +67,12 @@ export default function AdminLoginPage() {
             Manage Your Entire Academy From One Place.
           </h2>
           <p className="text-slate-300 leading-relaxed">
-            Edit homepage content, courses, gallery photos, global theme styles, and student admissions — powered directly by your Google Sheets database and Google Drive storage.
+            View student admissions, track notifications, manage live CMS content, customize theme styles, and control admin access securely.
           </p>
         </div>
 
         <p className="relative z-10 text-xs text-slate-400">
-          Secured with HttpOnly HMAC-signed sessions • Google Sheets &amp; Drive Backend
+          Secured with HttpOnly HMAC-signed sessions • Role-Based Access Control
         </p>
       </div>
 
@@ -82,9 +87,9 @@ export default function AdminLoginPage() {
           </Link>
 
           <div className="space-y-1.5">
-            <h1 className="text-3xl font-extrabold text-white">Super Admin Sign In</h1>
+            <h1 className="text-3xl font-extrabold text-white">Admin Sign In</h1>
             <p className="text-sm text-slate-400">
-              Sign in to manage live CMS content, theme settings, and student admissions.
+              Sign in with your academy username and password to access the dashboard.
             </p>
           </div>
 
@@ -92,7 +97,7 @@ export default function AdminLoginPage() {
             <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
               <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
               <span>
-                <strong>Setup Needed:</strong> Set <code>GOOGLE_SHEETS_WEBHOOK_URL</code> in <code>.env.local</code> / Vercel Environment Variables so Super Admin credentials can be loaded from your private <code>Admin_Credentials</code> Google Sheet tab.
+                <strong>Setup Needed:</strong> Set <code>GOOGLE_SHEETS_WEBHOOK_URL</code> in <code>.env.local</code> / Vercel Environment Variables so admin credentials can be loaded from your Google Sheet.
               </span>
             </div>
           )}
@@ -100,16 +105,18 @@ export default function AdminLoginPage() {
           <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                Super Admin Email
+                Username
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5" />
+                <User className="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5" />
                 <input
-                  type="email"
+                  type="text"
                   required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
                   autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   placeholder="Enter username"
                   className="w-full rounded-lg bg-slate-900 border border-slate-700 pl-10 pr-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-rose-500 transition"
                 />

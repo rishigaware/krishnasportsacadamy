@@ -43,11 +43,16 @@ export function AuthProvider({ children }) {
     return updated;
   }, []);
 
+  const role = session?.role || null;
+  const isSuperAdmin = Boolean(session?.authenticated && role === "super_admin");
+
   return (
     <AuthContext.Provider
       value={{
         session,
         user: session?.user || null,
+        role,
+        isSuperAdmin,
         isAuthenticated: Boolean(session?.authenticated),
         authConfigured,
         hydrated,

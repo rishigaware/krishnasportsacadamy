@@ -70,6 +70,15 @@ var ADMISSION_HEADERS = [
 
 var KV_HEADERS = ["key", "value_json", "updated_at", "updated_by"];
 var CRED_HEADERS = ["key", "value", "updated_at"];
+var ADMIN_USERS_HEADERS = [
+  "username",
+  "display_name",
+  "role",
+  "password_hash",
+  "status",
+  "created_at",
+  "updated_at",
+];
 var ACTIVITY_HEADERS = ["id", "type", "title", "detail", "timestamp"];
 
 var SYSTEM_TABS = {
@@ -79,6 +88,7 @@ var SYSTEM_TABS = {
   "Activity_Log": true,
   "Admin_Profile": true,
   "Admin_Credentials": true,
+  "Admin_Users": true,
 };
 
 function sanitizeName_(str) {
@@ -202,6 +212,121 @@ function upsertCredentials_(entriesObj) {
     }
   }
   return now;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Basic Admin Users Helpers (Admin_Users tab — managed by Super Admin)       */
+/* -------------------------------------------------------------------------- */
+
+function listAdminUsers_(includeHashes) {
+  var sheet = getOrCreateTab_("Admin_Users", ADMIN_USERS_HEADERS);
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) return [];
+  var values = sheet.getRange(2, 1, lastRow - 1, ADMIN_USERS_HEADERS.length).getValues();
+  var users = [];
+  for (var i = 0; i < values.length; i++) {
+    var r = values[i];
+    var username = String(r[0] || "").trim().toLowerCase();
+    if (!username) continue;
+    var item = {
+      username: username,
+      displayName: String(r[1] || username).trim(),
+      role: String(r[2] || "admin").trim().toLowerCase(),
+      status: String(r[4] || "active").trim().toLowerCase(),
+      createdAt: r[5] ? String(r[5]) : "",
+      updatedAt: r[6] ? String(r[6]) : "",
+    };
+    if (includeHashes) {
+      item.passwordHash = String(r[3] || "").trim();
+    }
+    users.push(item);
+  }
+  return users;
+}
+
+function upsertAdminUser_(userObj, updatedBy) {
+  var sheet = getOrCreateTab_("Admin_Users", ADMIN_USERS_HEADERS);
+  var username = String(userObj.username || "").trim().toLowerCase();
+  if (!username) throw new Error("Username is required.");
+  var lastRow = sheet.getLastRow();
+  var rowNum = -1;
+  var existing = null;
+  if (lastRow >= 2) {
+    var values = sheet.getRange(2, 1, lastRow - 1, ADMIN_USERS_HEADERS.length).getValues();
+    for (var i = 0; i < values.length; i++) {
+      if (String(values[i][0] || "").trim().toLowerCase() === username) {
+        rowNum = i + 2;
+        existing = values[i];
+        break;
+      }
+    }
+  }
+  var now = new Date().toISOString();
+  var displayName =
+    userObj.displayName !== undefined
+      ? String(userObj.displayName || username).trim()
+      : existing
+      ? String(existing[1] || username)
+      : username;
+  var role = "admin";
+  var passwordHash =
+    userObj.passwordHash !== undefined && String(userObj.passwordHash).trim() !== ""
+      ? String(userObj.passwordHash).trim()
+      : existing
+      ? String(existing[3] || "").trim()
+      : "";
+  var status =
+    userObj.status !== undefined
+      ? String(userObj.status).trim().toLowerCase() === "disabled"
+        ? "disabled"
+        : "active"
+      : existing
+      ? String(existing[4] || "active").trim().toLowerCase()
+      : "active";
+  var createdAt = existing && existing[5] ? String(existing[5]) : now;
+
+  var rowValues = [
+    asPlainText_(username),
+    asPlainText_(displayName),
+    role,
+    asPlainText_(passwordHash),
+    status,
+    createdAt,
+    now,
+  ];
+  if (rowNum > 0) {
+    sheet.getRange(rowNum, 1, 1, ADMIN_USERS_HEADERS.length).setValues([rowValues]);
+    appendActivity_("auth", "Admin user updated", username + " (" + status + ") by " + (updatedBy || "superadmin"));
+  } else {
+    if (!passwordHash) throw new Error("Password is required for a new admin user.");
+    sheet.appendRow(rowValues);
+    appendActivity_("auth", "Basic admin created", username + " added by " + (updatedBy || "superadmin"));
+  }
+  return {
+    username: username,
+    displayName: displayName,
+    role: role,
+    status: status,
+    createdAt: createdAt,
+    updatedAt: now,
+  };
+}
+
+function deleteAdminUser_(username, updatedBy) {
+  var sheet = getOrCreateTab_("Admin_Users", ADMIN_USERS_HEADERS);
+  var target = String(username || "").trim().toLowerCase();
+  if (!target) throw new Error("Username is required.");
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) return false;
+  var col = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+  for (var i = 0; i < col.length; i++) {
+    if (String(col[i][0] || "").trim().toLowerCase() === target) {
+      sheet.deleteRow(i + 2);
+      appendActivity_("auth", "Basic admin deleted", target + " removed by " + (updatedBy || "superadmin"));
+      return true;
+    }
+  }
+  return false;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -702,9 +827,9 @@ function doPost(e) {
       var creds = readCredentialsTable_();
       return jsonResponse_({
         ok: true,
-        adminEmail: creds.admin_email || RECIPIENT_EMAIL,
+        adminEmail: creds.admin_email || "superadmin",
         adminPassword: creds.admin_password || "",
-        recipientEmail: creds.recipient_email || creds.admin_email || RECIPIENT_EMAIL,
+        recipientEmail: creds.recipient_email || RECIPIENT_EMAIL,
       });
     }
     if (action === "saveAdminAuth") {
@@ -715,6 +840,23 @@ function doPost(e) {
       upsertCredentials_(toUpdate);
       appendActivity_("auth", "Admin credentials updated", "Updated in Admin_Credentials sheet tab");
       return jsonResponse_({ ok: true });
+    }
+
+    // --- Basic Admin Users CRUD (Super Admin manages read-only admins) ---
+    if (action === "listAdminUsers") {
+      return jsonResponse_({
+        ok: true,
+        users: listAdminUsers_(Boolean(payload.includeHashes)),
+      });
+    }
+    if (action === "saveAdminUser") {
+      var savedUser = upsertAdminUser_(payload.user || payload, payload.updatedBy);
+      return jsonResponse_({ ok: true, user: savedUser });
+    }
+    if (action === "deleteAdminUser") {
+      var removed = deleteAdminUser_(payload.username, payload.updatedBy);
+      if (!removed) return jsonResponse_({ ok: false, error: "Admin user not found." });
+      return jsonResponse_({ ok: true, username: payload.username });
     }
 
     // --- Admin Profile ---
@@ -911,5 +1053,6 @@ function setupFoldersAndTabs() {
   getOrCreateTab_("Activity_Log", ACTIVITY_HEADERS);
   getOrCreateTab_("Admin_Profile", KV_HEADERS);
   getOrCreateTab_("Admin_Credentials", CRED_HEADERS);
+  getOrCreateTab_("Admin_Users", ADMIN_USERS_HEADERS);
   Logger.log("Setup complete! Root Drive Folder URL: " + root.getUrl());
 }

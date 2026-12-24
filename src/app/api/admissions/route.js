@@ -6,7 +6,7 @@ import {
   resolveCourseSheetTab,
 } from "@/lib/submissionDispatcher";
 import { callSheetsDb, isSheetsDbConfigured } from "@/lib/sheetsDb";
-import { requireSuperAdmin } from "@/lib/adminAuth";
+import { requireAnyAdmin } from "@/lib/adminAuth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ const MAX_BASE64_LENGTH = 4.2 * 1024 * 1024; // ~3 MB binary encoded as base64
  * Protected GET /api/admissions — reads all course tabs + activity log from Google Sheets.
  */
 export async function GET(request) {
-  const { errorResponse } = requireSuperAdmin(request);
+  const { errorResponse } = requireAnyAdmin(request);
   if (errorResponse) return errorResponse;
 
   try {

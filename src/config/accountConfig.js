@@ -25,7 +25,7 @@ export const ACCOUNT_CONFIG = {
   // Primary production site URL
   defaultSiteUrl: "https://krishnasportsacadamy.vercel.app",
 
-  // All 8 Google Sheet tabs used by the backend
+  // All Google Sheet tabs used by the backend
   sheetTabs: [
     "Contact Inquiries",
     "Karate",
@@ -36,6 +36,7 @@ export const ACCOUNT_CONFIG = {
     "Activity_Log",
     "Admin_Profile",
     "Admin_Credentials",
+    "Admin_Users",
   ],
 
   // All Drive subfolders under driveRootFolderName

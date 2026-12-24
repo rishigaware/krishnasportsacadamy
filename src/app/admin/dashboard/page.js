@@ -13,6 +13,7 @@ import {
   FileEdit,
   ArrowRight,
   Download,
+  Eye,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -27,7 +28,7 @@ import {
   Cell,
   Legend,
 } from "recharts";
-import { useAdmissions, useCMS, useToast } from "@/hooks";
+import { useAdmissions, useAuth, useCMS, useToast } from "@/hooks";
 import { StatusBadge } from "@/components/common/StatusBadge";
 import { MOCK_MONTHLY_CHART_DATA } from "@/mock/mockAdmissions";
 import { formatDate, formatDateTime } from "@/utils/formatters";
@@ -37,6 +38,7 @@ const PIE_COLORS = ["#BFDBFE", "#FDE68A", "#A7F3D0", "#FECDD3"];
 
 export default function AdminDashboardPage() {
   const { admissions, activities } = useAdmissions();
+  const { isSuperAdmin } = useAuth();
   const { cms } = useCMS();
   const { showToast } = useToast();
 
@@ -82,22 +84,35 @@ export default function AdminDashboardPage() {
           </p>
           <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">Academy Overview</h2>
           <p className="text-sm text-slate-600 mt-0.5">
-            Live snapshot of admissions stored in Google Sheets, content assets, and activity.
+            {isSuperAdmin
+              ? "Live snapshot of admissions, content assets, and recent academy activity."
+              : "View-only overview of student admissions, notifications, and academy stats."}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link
-            href="/admin/cms"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 shadow-sm transition"
-          >
-            <FileEdit className="w-4 h-4" /> Edit Website CMS
-          </Link>
-          <Link
-            href="/admin/theme"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-rose-200 text-rose-700 text-xs font-semibold hover:bg-rose-50 transition"
-          >
-            <Palette className="w-4 h-4" /> Customize Theme
-          </Link>
+          {isSuperAdmin ? (
+            <>
+              <Link
+                href="/admin/cms"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 shadow-sm transition"
+              >
+                <FileEdit className="w-4 h-4" /> Edit Website CMS
+              </Link>
+              <Link
+                href="/admin/theme"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-rose-200 text-rose-700 text-xs font-semibold hover:bg-rose-50 transition"
+              >
+                <Palette className="w-4 h-4" /> Customize Theme
+              </Link>
+            </>
+          ) : (
+            <Link
+              href="/admin/admissions"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 shadow-sm transition"
+            >
+              <Eye className="w-4 h-4" /> View Admissions
+            </Link>
+          )}
           <button
             type="button"
             onClick={handleExport}
@@ -207,7 +222,7 @@ export default function AdminDashboardPage() {
               href="/admin/admissions"
               className="text-xs font-semibold text-rose-600 hover:underline inline-flex items-center gap-1"
             >
-              Manage All <ArrowRight className="w-3.5 h-3.5" />
+              {isSuperAdmin ? "Manage All" : "View All"} <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
           <div className="overflow-x-auto">
@@ -222,15 +237,23 @@ export default function AdminDashboardPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {admissions.slice(0, 5).map((item) => (
-                  <tr key={item.id} className="hover:bg-slate-50 transition">
-                    <td className="px-5 py-3 font-semibold text-slate-900">{item.studentName}</td>
-                    <td className="px-5 py-3 font-mono text-xs text-slate-600">{item.applicationId}</td>
-                    <td className="px-5 py-3 text-slate-600">{item.course}</td>
-                    <td className="px-5 py-3 text-slate-500 text-xs whitespace-nowrap">{formatDate(item.submittedAt)}</td>
-                    <td className="px-5 py-3"><StatusBadge status={item.status} /></td>
+                {admissions.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-5 py-8 text-center text-slate-500 text-xs">
+                      No admissions found yet.
+                    </td>
                   </tr>
-                ))}
+                ) : (
+                  admissions.slice(0, 5).map((item) => (
+                    <tr key={item.id} className="hover:bg-slate-50 transition">
+                      <td className="px-5 py-3 font-semibold text-slate-900">{item.studentName}</td>
+                      <td className="px-5 py-3 font-mono text-xs text-slate-600">{item.applicationId}</td>
+                      <td className="px-5 py-3 text-slate-600">{item.course}</td>
+                      <td className="px-5 py-3 text-slate-500 text-xs whitespace-nowrap">{formatDate(item.submittedAt)}</td>
+                      <td className="px-5 py-3"><StatusBadge status={item.status} /></td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -239,16 +262,20 @@ export default function AdminDashboardPage() {
         <div className="lg:col-span-4 bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-4">
           <h3 className="font-bold text-slate-900">Recent Activity</h3>
           <div className="space-y-4">
-            {activities.slice(0, 6).map((act) => (
-              <div key={act.id} className="flex gap-3">
-                <span className="w-2 h-2 rounded-full bg-rose-500 mt-1.5 shrink-0" />
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-slate-900">{act.title}</p>
-                  <p className="text-xs text-slate-500 leading-snug mt-0.5">{act.detail}</p>
-                  <p className="text-[10px] text-slate-400 mt-0.5">{formatDateTime(act.timestamp)}</p>
+            {activities.length === 0 ? (
+              <p className="text-xs text-slate-500">No recent activity yet.</p>
+            ) : (
+              activities.slice(0, 6).map((act) => (
+                <div key={act.id} className="flex gap-3">
+                  <span className="w-2 h-2 rounded-full bg-rose-500 mt-1.5 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-slate-900">{act.title}</p>
+                    <p className="text-xs text-slate-500 leading-snug mt-0.5">{act.detail}</p>
+                    <p className="text-[10px] text-slate-400 mt-0.5">{formatDateTime(act.timestamp)}</p>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
       </div>
