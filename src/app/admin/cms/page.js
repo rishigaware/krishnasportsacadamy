@@ -54,7 +54,7 @@ export default function AdminCMSPage() {
         <div>
           <h2 className="text-2xl font-bold text-slate-900">Website Content Management (CMS)</h2>
           <p className="text-sm text-slate-500">
-            Changes save to browser storage and update the public website immediately.
+            Changes save to Google Sheets and update every visitor on every device immediately.
           </p>
         </div>
         <div className="flex gap-2">
@@ -85,10 +85,10 @@ export default function AdminCMSPage() {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition ${
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition ${
                 active
-                  ? "bg-slate-900 text-white shadow-sm"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  ? "bg-rose-600 text-white shadow-sm"
+                  : "text-slate-600 hover:bg-rose-50/70 hover:text-rose-700"
               }`}
             >
               <Icon className="w-4 h-4" />

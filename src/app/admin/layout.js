@@ -31,13 +31,13 @@ export default function AdminLayout({ children }) {
   if (!hydrated || !isAuthenticated) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-600 text-sm">
-        Checking demo admin session...
+        Verifying Super Admin session...
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex bg-slate-100 text-slate-900 font-sans">
+    <div className="min-h-screen flex bg-slate-50/90 text-slate-900 font-sans">
       <AdminSidebar
         collapsed={collapsed}
         setCollapsed={setCollapsed}

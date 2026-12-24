@@ -58,47 +58,50 @@ export default function AdminDashboardPage() {
   ].filter((d) => d.value > 0);
 
   const statCards = [
-    { label: "Total Admissions", value: stats.total, icon: Users, color: "bg-slate-900 text-white" },
-    { label: "New Admissions", value: stats.newCount, icon: UserPlus, color: "bg-blue-600 text-white" },
-    { label: "Pending Review", value: stats.pending, icon: Clock, color: "bg-amber-500 text-white" },
-    { label: "Approved", value: stats.approved, icon: CheckCircle2, color: "bg-emerald-600 text-white" },
-    { label: "Rejected", value: stats.rejected, icon: XCircle, color: "bg-rose-600 text-white" },
-    { label: "Total Courses", value: stats.courses, icon: BookOpen, color: "bg-indigo-600 text-white" },
-    { label: "Gallery Images", value: stats.gallery, icon: ImageIcon, color: "bg-teal-600 text-white" },
+    { label: "Total Admissions", value: stats.total, icon: Users, color: "bg-slate-100 text-slate-700 border border-slate-200" },
+    { label: "New Admissions", value: stats.newCount, icon: UserPlus, color: "bg-blue-50 text-blue-600 border border-blue-200/70" },
+    { label: "Pending Review", value: stats.pending, icon: Clock, color: "bg-amber-50 text-amber-600 border border-amber-200/70" },
+    { label: "Approved", value: stats.approved, icon: CheckCircle2, color: "bg-emerald-50 text-emerald-600 border border-emerald-200/70" },
+    { label: "Rejected", value: stats.rejected, icon: XCircle, color: "bg-rose-50 text-rose-600 border border-rose-200/70" },
+    { label: "Total Courses", value: stats.courses, icon: BookOpen, color: "bg-indigo-50 text-indigo-600 border border-indigo-200/70" },
+    { label: "Gallery Images", value: stats.gallery, icon: ImageIcon, color: "bg-teal-50 text-teal-600 border border-teal-200/70" },
   ];
 
   const handleExport = () => {
     exportAdmissionsToCSV(admissions);
-    showToast("Exported mock admission data to CSV.", "success");
+    showToast("Exported admission data to CSV.", "success");
   };
 
   return (
     <div className="space-y-6">
       {/* Header + Quick Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-gradient-to-r from-rose-50 via-white to-amber-50/40 rounded-2xl border border-rose-100 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
         <div>
-          <h2 className="text-2xl font-bold text-slate-900">Academy Overview</h2>
-          <p className="text-sm text-slate-500">
-            Live snapshot of mock admissions, content assets, and academy activity.
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-rose-600 mb-1">
+            Krishna Sports Academy
+          </p>
+          <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">Academy Overview</h2>
+          <p className="text-sm text-slate-600 mt-0.5">
+            Live snapshot of admissions stored in Google Sheets, content assets, and activity.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link
             href="/admin/cms"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 shadow-sm transition"
           >
             <FileEdit className="w-4 h-4" /> Edit Website CMS
           </Link>
           <Link
             href="/admin/theme"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 transition"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-rose-200 text-rose-700 text-xs font-semibold hover:bg-rose-50 transition"
           >
             <Palette className="w-4 h-4" /> Customize Theme
           </Link>
           <button
             type="button"
             onClick={handleExport}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 transition"
           >
             <Download className="w-4 h-4" /> Export CSV
           </button>
@@ -112,9 +115,9 @@ export default function AdminDashboardPage() {
           return (
             <div
               key={card.label}
-              className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 flex flex-col justify-between gap-3 shadow-sm"
+              className="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-4 flex flex-col justify-between gap-3 shadow-sm hover:shadow-md hover:border-slate-300/80 transition"
             >
-              <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${card.color}`}>
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${card.color}`}>
                 <Icon className="w-4 h-4" />
               </div>
               <div>

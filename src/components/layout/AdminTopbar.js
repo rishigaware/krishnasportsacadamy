@@ -59,7 +59,7 @@ export function AdminTopbar({ onOpenMobile }) {
   };
 
   return (
-    <header className="sticky top-0 z-30 h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4">
+    <header className="sticky top-0 z-30 h-16 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between gap-4">
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
@@ -91,9 +91,14 @@ export function AdminTopbar({ onOpenMobile }) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search admissions..."
-            className="pl-9 pr-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-rose-500 w-56 lg:w-64 transition"
+            className="pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50/80 text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-rose-400 focus:ring-2 focus:ring-rose-500/15 w-56 lg:w-64 transition"
           />
         </form>
+
+        <span className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/70 text-[11px] font-semibold text-emerald-700">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+          Sheets Live
+        </span>
 
         <Link
           href="/"
