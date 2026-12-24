@@ -110,7 +110,8 @@ export default function AdminLoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   autoComplete="off"
-                  className="w-full rounded-lg bg-slate-900 border border-slate-700 pl-10 pr-4 py-3 text-sm text-white focus:outline-none focus:border-rose-500 transition"
+                  placeholder="Enter username"
+                  className="w-full rounded-lg bg-slate-900 border border-slate-700 pl-10 pr-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-rose-500 transition"
                 />
               </div>
             </div>
@@ -135,7 +136,8 @@ export default function AdminLoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete="new-password"
-                  className="w-full rounded-lg bg-slate-900 border border-slate-700 pl-10 pr-4 py-3 text-sm text-white focus:outline-none focus:border-rose-500 transition"
+                  placeholder="Enter password"
+                  className="w-full rounded-lg bg-slate-900 border border-slate-700 pl-10 pr-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-rose-500 transition"
                 />
               </div>
             </div>
