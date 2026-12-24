@@ -61,7 +61,7 @@ export function DynamicHomeSections() {
                       title={section.subtitle}
                       subtitle={section.description}
                     />
-                    <div className="grid grid-cols-2 gap-4 pt-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 pt-2">
                       <div className="p-4 rounded-theme border" style={{ borderColor: "var(--theme-border)", backgroundColor: "var(--theme-surface)" }}>
                         <p className="font-display-theme uppercase font-bold text-lg" style={{ color: "var(--theme-heading)" }}>
                           Karate Mastery
@@ -314,7 +314,7 @@ export function DynamicHomeSections() {
                       <ArrowRight className="w-4 h-4" />
                     </Link>
                   </div>
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     {(cms.gallery.images || []).slice(0, 4).map((img) => (
                       <Link
                         key={img.id}
@@ -431,17 +431,17 @@ export function DynamicHomeSections() {
                         subtitle={section.description}
                         light
                       />
-                      <div className="flex flex-wrap gap-3 pt-2">
+                      <div className="flex flex-col sm:flex-row gap-3 pt-2">
                         <Link
                           href="/admission"
-                          className="btn-theme-primary px-7 py-3.5 text-sm inline-flex items-center gap-2"
+                          className="btn-theme-primary w-full sm:w-auto px-7 py-3.5 text-sm inline-flex items-center justify-center gap-2"
                         >
                           Apply For Admission
                           <ArrowRight className="w-4 h-4" />
                         </Link>
                         <Link
                           href="/contact"
-                          className="px-7 py-3.5 text-sm font-semibold rounded-theme border border-white/25 text-white hover:bg-white/10 transition inline-flex items-center gap-2"
+                          className="w-full sm:w-auto px-7 py-3.5 text-sm font-semibold rounded-theme border border-white/25 text-white hover:bg-white/10 transition inline-flex items-center justify-center gap-2"
                         >
                           <MessageCircle className="w-4 h-4" />
                           Contact Desk

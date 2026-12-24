@@ -22,17 +22,17 @@ export function CourseCard({ course, compact = false }) {
         >
           {course.category}
         </span>
-        <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between text-white">
-          <span className="font-display-theme uppercase text-xl sm:text-2xl font-bold leading-tight">
+        <div className="absolute bottom-3 left-3 right-3 sm:left-4 sm:right-4 flex flex-wrap items-end justify-between gap-2 text-white">
+          <span className="font-display-theme uppercase text-lg sm:text-2xl font-bold leading-tight">
             {course.name}
           </span>
-          <span className="text-sm font-bold px-2.5 py-1 rounded bg-black/60 backdrop-blur-sm whitespace-nowrap">
+          <span className="text-xs sm:text-sm font-bold px-2.5 py-1 rounded bg-black/60 backdrop-blur-sm whitespace-nowrap">
             {course.feeLabel}
           </span>
         </div>
       </div>
 
-      <div className="p-6 flex-1 flex flex-col gap-4">
+      <div className="p-4 sm:p-6 flex-1 flex flex-col gap-4">
         <p className="text-sm leading-relaxed opacity-85">
           {compact ? course.shortDescription : course.description}
         </p>
@@ -96,7 +96,7 @@ export function CourseCard({ course, compact = false }) {
           ))}
         </ul>
 
-        <div className="mt-auto pt-4 flex gap-3">
+        <div className="mt-auto pt-4 flex flex-col sm:flex-row gap-2.5 sm:gap-3">
           <Link
             href={`/admission?course=${encodeURIComponent(course.category)}`}
             className="btn-theme-primary flex-1 py-2.5 px-4 text-sm inline-flex items-center justify-center gap-2"

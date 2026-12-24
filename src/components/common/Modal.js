@@ -29,13 +29,13 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-black/70 backdrop-blur-sm animate-fade-in"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
     >
       <div
-        className={`relative w-full ${maxWidth} max-h-[90vh] flex flex-col rounded-xl shadow-2xl border overflow-hidden animate-slide-up ${
+        className={`relative w-full ${maxWidth} max-h-[92vh] flex flex-col rounded-xl shadow-2xl border overflow-hidden animate-slide-up ${
           dark
             ? "bg-slate-950 border-slate-800 text-slate-100"
             : "bg-white border-slate-200 text-slate-900"
@@ -44,7 +44,7 @@ export function Modal({
       >
         {(title || onClose) && (
           <div
-            className={`flex items-start justify-between gap-4 px-6 py-4 border-b ${
+            className={`flex items-start justify-between gap-3 px-4 sm:px-6 py-3.5 sm:py-4 border-b ${
               dark ? "border-slate-800" : "border-slate-200"
             }`}
           >
@@ -74,7 +74,7 @@ export function Modal({
             </button>
           </div>
         )}
-        <div className="p-6 overflow-y-auto flex-1">{children}</div>
+        <div className="p-4 sm:p-6 overflow-y-auto flex-1">{children}</div>
       </div>
     </div>
   );

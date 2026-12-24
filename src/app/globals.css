@@ -30,6 +30,7 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
@@ -37,7 +38,7 @@ body {
   font-size: var(--theme-body-size);
   background-color: var(--theme-bg);
   color: var(--theme-text);
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -52,6 +53,13 @@ body {
 .public-section {
   padding-top: var(--theme-section-py);
   padding-bottom: var(--theme-section-py);
+}
+
+@media (max-width: 640px) {
+  .public-section {
+    padding-top: min(var(--theme-section-py), 3rem);
+    padding-bottom: min(var(--theme-section-py), 3rem);
+  }
 }
 
 /* Dynamic Theme-Aware Buttons */

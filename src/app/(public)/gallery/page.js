@@ -38,7 +38,7 @@ export default function GalleryPage() {
   return (
     <div>
       {/* Header */}
-      <section className="relative py-20 bg-slate-950 text-white overflow-hidden">
+      <section className="relative py-14 sm:py-20 bg-slate-950 text-white overflow-hidden">
         <img
           src="/images/tournament-victory.jpg"
           alt="Academy Gallery"
@@ -46,14 +46,14 @@ export default function GalleryPage() {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/60 to-black/50" />
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-amber-400 mb-3">
+          <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] sm:tracking-[0.2em] text-amber-400 mb-3">
             <span className="h-[2px] w-7 bg-amber-400" />
             Photo &amp; Video Archive
           </div>
-          <h1 className="font-display-theme uppercase font-bold text-4xl sm:text-6xl !text-white">
+          <h1 className="font-display-theme uppercase font-bold text-3xl sm:text-6xl !text-white">
             Inside The Dojo
           </h1>
-          <p className="mt-3 text-base sm:text-lg text-white/80 max-w-2xl">
+          <p className="mt-3 text-sm sm:text-lg text-white/80 max-w-2xl">
             Explore training sessions, belt grading milestones, junior batches, and tournament highlights from Krishna Sports Academy.
           </p>
         </div>

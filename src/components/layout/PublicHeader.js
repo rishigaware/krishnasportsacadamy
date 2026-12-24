@@ -66,14 +66,14 @@ export function PublicHeader() {
       </div>
 
       {/* Main Nav */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
-        <Link href="/" className="flex items-center gap-3 shrink-0 group">
-          <LogoMark logoUrl={header.logoUrl} name={header.academyName} size={42} />
-          <div className="leading-tight">
-            <span className="block font-display-theme uppercase font-bold text-lg sm:text-xl tracking-wide" style={{ color: textStyle }}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3">
+        <Link href="/" className="flex items-center gap-2.5 sm:gap-3 min-w-0 group">
+          <LogoMark logoUrl={header.logoUrl} name={header.academyName} size={38} />
+          <div className="leading-tight min-w-0">
+            <span className="block font-display-theme uppercase font-bold text-base sm:text-xl tracking-wide truncate" style={{ color: textStyle }}>
               {header.academyName}
             </span>
-            <span className="hidden sm:block text-[10px] uppercase tracking-[0.18em] opacity-70">
+            <span className="hidden sm:block text-[10px] uppercase tracking-[0.18em] opacity-70 truncate">
               Karate • Taekwondo
             </span>
           </div>

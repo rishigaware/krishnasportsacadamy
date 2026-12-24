@@ -62,7 +62,7 @@ export function ImageUploadField({
           )}
         </div>
         <div className="flex-1 w-full space-y-2">
-          <div className="flex gap-2">
+          <div className="flex flex-col sm:flex-row gap-2">
             <input
               type="text"
               value={value || ""}
@@ -73,7 +73,7 @@ export function ImageUploadField({
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 text-sm font-medium shrink-0 transition"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 text-sm font-medium shrink-0 transition"
             >
               <Upload className="w-4 h-4" />
               Upload

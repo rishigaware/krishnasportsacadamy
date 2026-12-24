@@ -12,7 +12,7 @@ export default function CoursesPage() {
   return (
     <div>
       {/* Hero */}
-      <section className="relative py-20 sm:py-28 bg-slate-950 text-white overflow-hidden">
+      <section className="relative py-16 sm:py-28 bg-slate-950 text-white overflow-hidden">
         <img
           src="/images/taekwondo-class.jpg"
           alt="Martial Arts Courses"
@@ -20,14 +20,14 @@ export default function CoursesPage() {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/60 to-black/50" />
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-amber-400 mb-3">
-            <span className="h-[2px] w-8 bg-amber-400" />
+          <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] sm:tracking-[0.2em] text-amber-400 mb-3">
+            <span className="h-[2px] w-7 bg-amber-400 shrink-0" />
             Training Programs
           </div>
-          <h1 className="font-display-theme uppercase font-bold text-4xl sm:text-6xl !text-white leading-[1.02]">
+          <h1 className="font-display-theme uppercase font-bold text-3xl sm:text-6xl !text-white leading-[1.04]">
             Karate &amp; Taekwondo Courses
           </h1>
-          <p className="mt-4 text-base sm:text-lg text-white/80 max-w-2xl">
+          <p className="mt-3 sm:mt-4 text-sm sm:text-lg text-white/80 max-w-2xl">
             Transparent batch timings, age-appropriate curriculum, certified belt grading, and flexible fee plans built for lasting mastery.
           </p>
         </div>

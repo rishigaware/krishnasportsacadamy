@@ -106,13 +106,13 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-7 gap-3 sm:gap-4">
         {statCards.map((card) => {
           const Icon = card.icon;
           return (
             <div
               key={card.label}
-              className="bg-white rounded-xl border border-slate-200 p-4 flex flex-col justify-between gap-3 shadow-sm"
+              className="bg-white rounded-xl border border-slate-200 p-3.5 sm:p-4 flex flex-col justify-between gap-3 shadow-sm"
             >
               <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${card.color}`}>
                 <Icon className="w-4 h-4" />
