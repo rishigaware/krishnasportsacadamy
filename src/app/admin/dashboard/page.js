@@ -33,7 +33,7 @@ import { MOCK_MONTHLY_CHART_DATA } from "@/mock/mockAdmissions";
 import { formatDate, formatDateTime } from "@/utils/formatters";
 import { exportAdmissionsToCSV } from "@/utils/csvExport";
 
-const PIE_COLORS = ["#93C5FD", "#FCD34D", "#6EE7B7", "#FDA4AF"];
+const PIE_COLORS = ["#BFDBFE", "#FDE68A", "#A7F3D0", "#FECDD3"];
 
 export default function AdminDashboardPage() {
   const { admissions, activities } = useAdmissions();
@@ -145,13 +145,18 @@ export default function AdminDashboardPage() {
                 <XAxis dataKey="month" tick={{ fontSize: 12, fill: "#64748B" }} axisLine={{ stroke: "#E2E8F0" }} tickLine={false} />
                 <YAxis tick={{ fontSize: 12, fill: "#64748B" }} axisLine={false} tickLine={false} />
                 <Tooltip
-                  cursor={{ fill: "#F8FAFC" }}
+                  cursor={{ fill: "rgba(241, 245, 249, 0.55)" }}
+                  itemStyle={{ color: "#334155", fontWeight: 600 }}
+                  labelStyle={{ color: "#0F172A", fontWeight: 700, marginBottom: 4 }}
                   contentStyle={{ borderRadius: 12, border: "1px solid #E2E8F0", boxShadow: "0 8px 24px rgba(15,23,42,0.08)", fontSize: 12 }}
                 />
-                <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
-                <Bar dataKey="Karate" fill="#FDA4AF" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="Taekwondo" fill="#93C5FD" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="Both" fill="#FCD34D" radius={[6, 6, 0, 0]} />
+                <Legend
+                  wrapperStyle={{ fontSize: 12, paddingTop: 8 }}
+                  formatter={(value) => <span style={{ color: "#475569", fontWeight: 500 }}>{value}</span>}
+                />
+                <Bar dataKey="Karate" fill="#FECDD3" stroke="#FDA4AF" strokeWidth={1} radius={[6, 6, 0, 0]} />
+                <Bar dataKey="Taekwondo" fill="#BFDBFE" stroke="#93C5FD" strokeWidth={1} radius={[6, 6, 0, 0]} />
+                <Bar dataKey="Both" fill="#FDE68A" stroke="#FCD34D" strokeWidth={1} radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -180,9 +185,13 @@ export default function AdminDashboardPage() {
                   ))}
                 </Pie>
                 <Tooltip
+                  itemStyle={{ color: "#334155", fontWeight: 600 }}
                   contentStyle={{ borderRadius: 12, border: "1px solid #E2E8F0", boxShadow: "0 8px 24px rgba(15,23,42,0.08)", fontSize: 12 }}
                 />
-                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Legend
+                  wrapperStyle={{ fontSize: 12 }}
+                  formatter={(value) => <span style={{ color: "#475569", fontWeight: 500 }}>{value}</span>}
+                />
               </PieChart>
             </ResponsiveContainer>
           </div>
