@@ -2,40 +2,22 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { authService } from "@/services/authService";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
+  const [authConfigured, setAuthConfigured] = useState(true);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     let active = true;
-    authService.getSessionAsync().then((existing) => {
+    authService.getSession().then((res) => {
       if (!active) return;
-      setSession(existing);
+      setAuthConfigured(res.authConfigured);
+      setSession(res.authenticated ? res : null);
       setHydrated(true);
     });
-
-    const supabase = getSupabaseBrowserClient();
-    if (supabase) {
-      const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
-        if (!active) return;
-        if (!next?.user) {
-          setSession(null);
-        } else {
-          authService.getSessionAsync().then((mapped) => {
-            if (active) setSession(mapped);
-          });
-        }
-      });
-      return () => {
-        active = false;
-        listener?.subscription?.unsubscribe();
-      };
-    }
-
     return () => {
       active = false;
     };
@@ -44,6 +26,7 @@ export function AuthProvider({ children }) {
   const login = useCallback(async (credentials) => {
     const nextSession = await authService.login(credentials);
     setSession(nextSession);
+    setAuthConfigured(true);
     return nextSession;
   }, []);
 
@@ -66,7 +49,7 @@ export function AuthProvider({ children }) {
         session,
         user: session?.user || null,
         isAuthenticated: Boolean(session?.authenticated),
-        isLiveAuth: authService.isLiveAuth(),
+        authConfigured,
         hydrated,
         login,
         logout,

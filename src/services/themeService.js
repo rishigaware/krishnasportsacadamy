@@ -2,7 +2,6 @@ import apiClient from "./apiClient";
 import { storageService } from "./storageService";
 import { APP_CONFIG } from "@/config/appConfig";
 import { DEFAULT_THEME } from "@/mock/defaultTheme";
-import { isSupabaseClientConfigured } from "@/lib/supabase/config";
 
 function mergeTheme(saved) {
   if (!saved || typeof saved !== "object") return structuredClone(DEFAULT_THEME);
@@ -15,42 +14,44 @@ function mergeTheme(saved) {
   };
 }
 
+/**
+ * Live Theme Service backed by Next.js `/api/theme` -> Google Sheets `Theme_Config` tab.
+ */
 export const themeService = {
   async fetchPublishedTheme() {
-    if (isSupabaseClientConfigured()) {
+    try {
       const { data } = await apiClient.get("/api/theme", { baseURL: "" });
       return mergeTheme(data?.data);
+    } catch {
+      return structuredClone(DEFAULT_THEME);
     }
-    const saved = storageService.get(APP_CONFIG.storageKeys.theme, null);
-    return mergeTheme(saved);
   },
 
   async saveDraftTheme(theme) {
     storageService.set(APP_CONFIG.storageKeys.themeDraft, theme);
+    try {
+      await apiClient.put("/api/theme", { theme, slot: "draft" }, { baseURL: "" });
+    } catch {
+      // keep local draft backup if offline or unauthenticated
+    }
     return theme;
   },
 
   async publishTheme(theme) {
-    if (isSupabaseClientConfigured()) {
-      const { data } = await apiClient.put("/api/theme", theme, { baseURL: "" });
-      if (!data?.ok) throw new Error(data?.error || "Failed to publish theme.");
-      storageService.set(APP_CONFIG.storageKeys.themeDraft, data.data);
-      return mergeTheme(data.data);
-    }
-    storageService.set(APP_CONFIG.storageKeys.theme, theme);
-    storageService.set(APP_CONFIG.storageKeys.themeDraft, theme);
-    return theme;
+    const { data } = await apiClient.put(
+      "/api/theme",
+      { theme, slot: "published" },
+      { baseURL: "" }
+    );
+    if (!data?.ok) throw new Error(data?.error || "Failed to publish theme.");
+    storageService.set(APP_CONFIG.storageKeys.themeDraft, data.data);
+    return mergeTheme(data.data);
   },
 
   async resetTheme() {
-    if (isSupabaseClientConfigured()) {
-      const { data } = await apiClient.post("/api/theme/reset", {}, { baseURL: "" });
-      if (!data?.ok) throw new Error(data?.error || "Failed to reset theme.");
-      storageService.remove(APP_CONFIG.storageKeys.themeDraft);
-      return mergeTheme(data.data);
-    }
-    storageService.remove(APP_CONFIG.storageKeys.theme);
+    const { data } = await apiClient.post("/api/theme/reset", {}, { baseURL: "" });
+    if (!data?.ok) throw new Error(data?.error || "Failed to reset theme.");
     storageService.remove(APP_CONFIG.storageKeys.themeDraft);
-    return structuredClone(DEFAULT_THEME);
+    return mergeTheme(data.data);
   },
 };

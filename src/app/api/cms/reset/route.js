@@ -1,32 +1,23 @@
 import { NextResponse } from "next/server";
 import { DEFAULT_CMS } from "@/mock/defaultCMS";
-import { requireAdminAuth } from "@/lib/supabase/authCheck";
+import { callSheetsDb, isSheetsDbConfigured } from "@/lib/sheetsDb";
+import { requireSuperAdmin } from "@/lib/adminAuth";
 
 export const runtime = "nodejs";
 
 export async function POST(request) {
-  const { user, admin, errorResponse } = await requireAdminAuth(request);
+  const { session, errorResponse } = requireSuperAdmin(request);
   if (errorResponse) return errorResponse;
 
   try {
-    const { error } = await admin.from("site_settings").upsert(
-      {
-        key: "cms",
-        value: DEFAULT_CMS,
-        updated_at: new Date().toISOString(),
-        updated_by: user.email || user.id,
-      },
-      { onConflict: "key" }
-    );
-    if (error) throw error;
+    if (!isSheetsDbConfigured()) {
+      return NextResponse.json(
+        { ok: false, error: "GOOGLE_SHEETS_WEBHOOK_URL is not configured." },
+        { status: 503 }
+      );
+    }
 
-    await admin.from("admin_activities").insert({
-      id: `act-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-      type: "cms",
-      title: "CMS reset to defaults",
-      detail: `Reset performed by ${user.email || "admin"}`,
-    });
-
+    await callSheetsDb("resetCms", { updatedBy: session.email });
     return NextResponse.json({ ok: true, data: DEFAULT_CMS });
   } catch (err) {
     return NextResponse.json(

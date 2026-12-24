@@ -5,9 +5,8 @@ import {
   isValidEmail,
   resolveCourseSheetTab,
 } from "@/lib/submissionDispatcher";
-import { getSupabaseAdminClient } from "@/lib/supabase/server";
-import { requireAdminAuth } from "@/lib/supabase/authCheck";
-import { mapAdmissionFromDb, mapActivityFromDb } from "@/lib/supabase/mappers";
+import { callSheetsDb, isSheetsDbConfigured } from "@/lib/sheetsDb";
+import { requireSuperAdmin } from "@/lib/adminAuth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,33 +15,33 @@ const MAX_UPLOAD_DOCS = 5;
 const MAX_BASE64_LENGTH = 4.2 * 1024 * 1024; // ~3 MB binary encoded as base64
 
 /**
- * Protected GET /api/admissions — returns all live admissions & activities from Supabase.
+ * Protected GET /api/admissions — reads all course tabs + activity log from Google Sheets.
  */
 export async function GET(request) {
-  const { admin, errorResponse } = await requireAdminAuth(request);
+  const { errorResponse } = requireSuperAdmin(request);
   if (errorResponse) return errorResponse;
 
   try {
-    const [{ data: admRows, error: admErr }, { data: actRows, error: actErr }] =
-      await Promise.all([
-        admin.from("admissions").select("*").order("submitted_at", { ascending: false }),
-        admin.from("admin_activities").select("*").order("created_at", { ascending: false }).limit(30),
-      ]);
+    if (!isSheetsDbConfigured()) {
+      return NextResponse.json(
+        { ok: false, error: "GOOGLE_SHEETS_WEBHOOK_URL is not configured." },
+        { status: 503 }
+      );
+    }
 
-    if (admErr) throw admErr;
-    if (actErr) throw actErr;
-
+    const res = await callSheetsDb("getAdmissions");
     return NextResponse.json(
       {
         ok: true,
-        admissions: (admRows || []).map(mapAdmissionFromDb),
-        activities: (actRows || []).map(mapActivityFromDb),
+        source: "google-sheets",
+        admissions: res?.admissions || [],
+        activities: res?.activities || [],
       },
       { headers: { "Cache-Control": "no-store" } }
     );
   } catch (err) {
     return NextResponse.json(
-      { ok: false, error: err.message || "Failed to load admissions." },
+      { ok: false, error: err.message || "Failed to load admissions from Google Sheets." },
       { status: 500 }
     );
   }
@@ -55,7 +54,6 @@ export async function POST(request) {
       return NextResponse.json({ ok: false, error: "Invalid request payload." }, { status: 400 });
     }
 
-    // Honeypot check against spam bots
     if (body.website) {
       return NextResponse.json({
         ok: true,
@@ -139,7 +137,6 @@ export async function POST(request) {
       { label: "Submitted At", value: timestamp },
     ];
 
-    // 1. Dispatch to Google Sheets + Google Drive + Email
     const result = await dispatchSubmission({
       type: "admission",
       uniqueId,
@@ -173,73 +170,7 @@ export async function POST(request) {
       },
     });
 
-    // 2. Persist into Supabase Postgres (when configured) with safe metadata & Drive links (never base64!)
-    let dbSaved = false;
-    const supabaseAdmin = getSupabaseAdminClient();
-    const recordId = `adm-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-
-    if (supabaseAdmin) {
-      try {
-        const storedDocs =
-          Array.isArray(result.uploadedFiles) && result.uploadedFiles.length > 0
-            ? result.uploadedFiles.map((f, idx) => ({
-                id: `doc-${idx + 1}`,
-                label: f.label,
-                name: f.name,
-                type: f.type,
-                size: f.size,
-                url: f.url || "",
-                isDemoAsset: Boolean(f.url),
-              }))
-            : safeDocs.map((d, idx) => ({
-                id: `doc-${idx + 1}`,
-                label: d.label,
-                name: d.name,
-                type: d.type,
-                size: d.size,
-                url: "",
-                isDemoAsset: false,
-              }));
-
-        const { error: insertErr } = await supabaseAdmin.from("admissions").insert({
-          id: recordId,
-          application_id: uniqueId,
-          student_name: studentName,
-          date_of_birth: dateOfBirth,
-          gender,
-          parent_name: parentName,
-          phone,
-          alt_phone: altPhone,
-          email,
-          address,
-          course,
-          preferred_batch: preferredBatch,
-          experience,
-          medical_info: medicalInfo,
-          message,
-          documents: storedDocs,
-          sheet_tab: sheetTab,
-          drive_folder_url: result.driveFolderUrl || "",
-          status: "New",
-          internal_notes: "",
-          submitted_at: timestamp,
-        });
-
-        if (!insertErr) {
-          dbSaved = true;
-          await supabaseAdmin.from("admin_activities").insert({
-            id: `act-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-            type: "admission",
-            title: `New ${course} admission submitted`,
-            detail: `${studentName} (${uniqueId}) saved to Supabase & ${sheetTab} tab`,
-          });
-        }
-      } catch {
-        // Don't block submission if DB write fails while Sheets/Email succeeded
-      }
-    }
-
-    if (!result.ok && !dbSaved) {
+    if (!result.ok) {
       return NextResponse.json(
         {
           ok: false,
@@ -251,9 +182,7 @@ export async function POST(request) {
 
     return NextResponse.json({
       ...result,
-      recordId,
-      dbSaved,
-      configured: Boolean(result.configured || dbSaved),
+      recordId: uniqueId,
       submittedAt: timestamp,
     });
   } catch (err) {

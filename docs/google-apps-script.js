@@ -1,26 +1,37 @@
 /**
- * Krishna Sports Academy — Unified Google Sheets + Google Drive + Email Webhook
+ * Krishna Sports Academy — COMPLETE Google Sheets + Google Drive + Email Backend Bridge
  * ------------------------------------------------------------------------------------------
- * One single free Google Apps Script handles:
- *   1) Contact Form Inquiries     -> Tab: "Contact Inquiries" | Drive: .../Contact Inquiries/<ID> - <Name>
- *   2) Karate Admissions          -> Tab: "Karate"            | Drive: .../Karate/<ID> - <Student>
- *   3) Taekwondo Admissions       -> Tab: "Taekwondo"         | Drive: .../Taekwondo/<ID> - <Student>
- *   4) Dual Track Admissions      -> Tab: "Both (Dual Track)" | Drive: .../Both (Dual Track)/<ID> - <Student>
- *   5) Any future custom course   -> Auto-creates a matching Sheet Tab + Drive Subfolder!
+ * Single free Google Apps Script backing your Next.js App Router API routes on Vercel.
+ * NO MongoDB, NO PostgreSQL, NO Supabase, NO Firebase — 100% Google Sheets + Google Drive.
  *
- * SETUP:
- *   Open Google Sheet -> Extensions -> Apps Script -> paste this into Code.gs -> Save
- *   Deploy -> New deployment -> Web app -> Execute as: Me -> Who has access: Anyone
- *   Paste the /exec URL into `.env.local` and Vercel as GOOGLE_SHEETS_WEBHOOK_URL.
+ * DATABASE TABS (same Google Sheet):
+ *   - Contact Inquiries   (contact form submissions)
+ *   - Karate              (Karate course admissions)
+ *   - Taekwondo           (Taekwondo course admissions)
+ *   - Both (Dual Track)   (Dual-discipline course admissions)
+ *   - CMS_Data            (key/value JSON rows per CMS section — avoids 50k char limit!)
+ *   - Theme_Config        (published + draft theme JSON)
+ *   - Activity_Log        (admin audit log)
+ *   - Admin_Profile       (Super Admin display profile — never stores passwords!)
  *
- * FREE MAIL QUOTAS (Google MailApp):
- *   - Standard Gmail: 100 emails/day free
- *   - Google Workspace: 1,500 emails/day free
+ * GOOGLE DRIVE FOLDERS:
+ *   Krishna Sports Academy - Submissions/
+ *     ├── Contact Inquiries/<INQ-ID> - <Name>/
+ *     ├── Karate/<KSA-ID> - <Student>/
+ *     ├── Taekwondo/<KSA-ID> - <Student>/
+ *     ├── Both (Dual Track)/<KSA-ID> - <Student>/
+ *     └── Website Assets/ (publicly viewable CMS images uploaded via /api/upload)
+ *
+ * SETUP / UPDATE:
+ *   Google Sheet -> Extensions -> Apps Script -> paste into Code.gs -> Save
+ *   Deploy -> Manage deployments -> Edit -> Version: New version -> Deploy
+ *   (or New deployment -> Web app -> Execute as: Me -> Who has access: Anyone)
  */
 
 var RECIPIENT_EMAIL = "tyrion.mastermind@gmail.com";
 var ROOT_DRIVE_FOLDER_NAME = "Krishna Sports Academy - Submissions";
-var OPTIONAL_SHARED_SECRET = ""; // Match GOOGLE_SHEETS_WEBHOOK_SECRET if set
+var WEBSITE_ASSETS_FOLDER_NAME = "Website Assets";
+var OPTIONAL_SHARED_SECRET = ""; // Match GOOGLE_SHEETS_WEBHOOK_SECRET in Vercel if set
 
 var CONTACT_HEADERS = [
   "Timestamp",
@@ -54,7 +65,19 @@ var ADMISSION_HEADERS = [
   "Documents",
   "Drive Folder URL",
   "Status",
+  "Internal Notes",
 ];
+
+var KV_HEADERS = ["key", "value_json", "updated_at", "updated_by"];
+var ACTIVITY_HEADERS = ["id", "type", "title", "detail", "timestamp"];
+
+var SYSTEM_TABS = {
+  "Contact Inquiries": true,
+  "CMS_Data": true,
+  "Theme_Config": true,
+  "Activity_Log": true,
+  "Admin_Profile": true,
+};
 
 function sanitizeName_(str) {
   return String(str || "")
@@ -64,10 +87,6 @@ function sanitizeName_(str) {
     .slice(0, 70);
 }
 
-/**
- * Prevent Google Sheets from treating phone numbers like "+91..." as formulas
- * (and defend against spreadsheet formula injection).
- */
 function asPlainText_(val) {
   var str = String(val === null || val === undefined ? "" : val);
   if (/^[=+\-@\t\r]/.test(str)) {
@@ -83,32 +102,6 @@ function escapeHtml_(str) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
-}
-
-function getOrCreateTab_(tabName, headers) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var safeTab = sanitizeName_(tabName) || "General";
-  var sheet = ss.getSheetByName(safeTab);
-  if (!sheet) {
-    sheet = ss.insertSheet(safeTab);
-  }
-  if (sheet.getLastRow() === 0) {
-    sheet.appendRow(headers);
-    sheet.getRange(1, 1, 1, headers.length)
-      .setFontWeight("bold")
-      .setBackground("#0F1318")
-      .setFontColor("#FFFFFF")
-      .setHorizontalAlignment("center");
-    sheet.setFrozenRows(1);
-  }
-  return sheet;
-}
-
-function getOrCreateFolder_(parent, folderName) {
-  var safeName = sanitizeName_(folderName) || "Untitled";
-  var existing = parent.getFoldersByName(safeName);
-  if (existing.hasNext()) return existing.next();
-  return parent.createFolder(safeName);
 }
 
 function formatBytes_(bytes) {
@@ -131,13 +124,276 @@ function getFileBadge_(mimeType, fileName) {
   return { text: "DOC", bg: "#E2E8F0", fg: "#334155", border: "#CBD5E1" };
 }
 
+function jsonResponse_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(
+    ContentService.MimeType.JSON
+  );
+}
+
+function getOrCreateTab_(tabName, headers) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var safeTab = sanitizeName_(tabName) || "General";
+  var sheet = ss.getSheetByName(safeTab);
+  if (!sheet) {
+    sheet = ss.insertSheet(safeTab);
+  }
+  if (sheet.getLastRow() === 0 && headers && headers.length) {
+    sheet.appendRow(headers);
+    sheet
+      .getRange(1, 1, 1, headers.length)
+      .setFontWeight("bold")
+      .setBackground("#0F1318")
+      .setFontColor("#FFFFFF")
+      .setHorizontalAlignment("center");
+    sheet.setFrozenRows(1);
+  } else if (headers && headers.length && sheet.getLastColumn() < headers.length) {
+    // Ensure newly added trailing columns (like Internal Notes) exist
+    for (var c = sheet.getLastColumn(); c < headers.length; c++) {
+      sheet.getRange(1, c + 1).setValue(headers[c]).setFontWeight("bold").setBackground("#0F1318").setFontColor("#FFFFFF");
+    }
+  }
+  return sheet;
+}
+
+function getOrCreateFolder_(parent, folderName) {
+  var safeName = sanitizeName_(folderName) || "Untitled";
+  var existing = parent.getFoldersByName(safeName);
+  if (existing.hasNext()) return existing.next();
+  return parent.createFolder(safeName);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Key-Value Table Helpers (CMS_Data, Theme_Config, Admin_Profile)            */
+/* -------------------------------------------------------------------------- */
+
+function readKvTable_(tabName) {
+  var sheet = getOrCreateTab_(tabName, KV_HEADERS);
+  var lastRow = sheet.getLastRow();
+  var map = {};
+  var latestUpdatedAt = null;
+  if (lastRow < 2) return { map: map, updatedAt: null };
+
+  var values = sheet.getRange(2, 1, lastRow - 1, 4).getValues();
+  for (var i = 0; i < values.length; i++) {
+    var k = String(values[i][0] || "").trim();
+    if (!k) continue;
+    var raw = String(values[i][1] || "{}");
+    var updated = values[i][2] ? String(values[i][2]) : null;
+    try {
+      map[k] = JSON.parse(raw);
+    } catch (e) {
+      map[k] = null;
+    }
+    if (updated && (!latestUpdatedAt || updated > latestUpdatedAt)) {
+      latestUpdatedAt = updated;
+    }
+  }
+  return { map: map, updatedAt: latestUpdatedAt };
+}
+
+function upsertKvEntries_(tabName, entriesObj, updatedBy) {
+  var sheet = getOrCreateTab_(tabName, KV_HEADERS);
+  var lastRow = sheet.getLastRow();
+  var existingKeys = {};
+  if (lastRow >= 2) {
+    var keyCol = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+    for (var i = 0; i < keyCol.length; i++) {
+      var existingKey = String(keyCol[i][0] || "").trim();
+      if (existingKey) existingKeys[existingKey] = i + 2;
+    }
+  }
+
+  var now = new Date().toISOString();
+  var keys = Object.keys(entriesObj || {});
+  for (var j = 0; j < keys.length; j++) {
+    var key = keys[j];
+    var serialized = JSON.stringify(entriesObj[key]);
+    if (serialized.length > 49000) {
+      throw new Error(
+        "Section '" + key + "' exceeds Google Sheets cell limit (49KB). Upload large images via Google Drive instead of inline base64."
+      );
+    }
+    var rowNum = existingKeys[key];
+    if (rowNum) {
+      sheet.getRange(rowNum, 2, 1, 3).setValues([[serialized, now, String(updatedBy || "admin")]]);
+    } else {
+      sheet.appendRow([key, serialized, now, String(updatedBy || "admin")]);
+    }
+  }
+  return now;
+}
+
+function clearKvTable_(tabName) {
+  var sheet = getOrCreateTab_(tabName, KV_HEADERS);
+  var lastRow = sheet.getLastRow();
+  if (lastRow >= 2) {
+    sheet.deleteRows(2, lastRow - 1);
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Activity Log Helpers                                                       */
+/* -------------------------------------------------------------------------- */
+
+function appendActivity_(type, title, detail) {
+  var sheet = getOrCreateTab_("Activity_Log", ACTIVITY_HEADERS);
+  var id = "act-" + new Date().getTime().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
+  var now = new Date().toISOString();
+  sheet.appendRow([id, String(type || "system"), String(title || ""), String(detail || ""), now]);
+  return { id: id, type: type, title: title, detail: detail, timestamp: now };
+}
+
+function listActivities_(limit) {
+  var sheet = getOrCreateTab_("Activity_Log", ACTIVITY_HEADERS);
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) return [];
+  var count = Math.min(limit || 30, lastRow - 1);
+  var startRow = Math.max(2, lastRow - count + 1);
+  var values = sheet.getRange(startRow, 1, lastRow - startRow + 1, 5).getValues();
+  var list = [];
+  for (var i = values.length - 1; i >= 0; i--) {
+    list.push({
+      id: String(values[i][0] || ""),
+      type: String(values[i][1] || "system"),
+      title: String(values[i][2] || ""),
+      detail: String(values[i][3] || ""),
+      timestamp: String(values[i][4] || ""),
+    });
+  }
+  return list;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Admissions CRUD Helpers Across All Course Tabs                             */
+/* -------------------------------------------------------------------------- */
+
+function parseDocumentsCell_(raw) {
+  var text = String(raw || "").trim();
+  if (!text || text.toLowerCase().indexOf("no documents") === 0) return [];
+  var lines = text.split("\n");
+  var docs = [];
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i].trim();
+    if (!line) continue;
+    var urlMatch = line.match(/\((https?:\/\/[^)]+)\)\s*$/);
+    var url = urlMatch ? urlMatch[1] : "";
+    var clean = urlMatch ? line.slice(0, urlMatch.index).trim() : line;
+    var colonIdx = clean.indexOf(":");
+    var label = colonIdx > 0 ? clean.slice(0, colonIdx).trim() : "Document";
+    var name = colonIdx > 0 ? clean.slice(colonIdx + 1).trim() : clean;
+    docs.push({
+      id: "doc-" + (i + 1),
+      label: label,
+      name: name,
+      type: /\.pdf$/i.test(name) ? "application/pdf" : "image/jpeg",
+      size: 0,
+      url: url,
+      isDemoAsset: Boolean(url),
+    });
+  }
+  return docs;
+}
+
+function getAllAdmissions_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheets = ss.getSheets();
+  var admissions = [];
+
+  for (var s = 0; s < sheets.length; s++) {
+    var sh = sheets[s];
+    var tabName = sh.getName();
+    if (SYSTEM_TABS[tabName]) continue;
+    var lastRow = sh.getLastRow();
+    if (lastRow < 2) continue;
+
+    var cols = Math.max(19, sh.getLastColumn());
+    var rows = sh.getRange(2, 1, lastRow - 1, cols).getValues();
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      var appId = String(r[1] || "").trim();
+      if (!appId) continue;
+      admissions.push({
+        id: appId,
+        applicationId: appId,
+        submittedAt: r[0] ? String(r[0]) : "",
+        studentName: String(r[2] || ""),
+        dateOfBirth: String(r[3] || ""),
+        gender: String(r[4] || ""),
+        parentName: String(r[5] || ""),
+        phone: String(r[6] || ""),
+        altPhone: String(r[7] || ""),
+        email: String(r[8] || ""),
+        address: String(r[9] || ""),
+        course: String(r[10] || tabName),
+        preferredBatch: String(r[11] || ""),
+        experience: String(r[12] || "Beginner"),
+        medicalInfo: String(r[13] || "None"),
+        message: String(r[14] || ""),
+        documents: parseDocumentsCell_(r[15]),
+        driveFolderUrl: String(r[16] || ""),
+        status: String(r[17] || "New"),
+        internalNotes: String(r[18] || ""),
+        sheetTab: tabName,
+      });
+    }
+  }
+
+  admissions.sort(function (a, b) {
+    return String(b.submittedAt).localeCompare(String(a.submittedAt));
+  });
+  return admissions;
+}
+
+function findAdmissionRow_(applicationId) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheets = ss.getSheets();
+  var target = String(applicationId || "").trim();
+  for (var s = 0; s < sheets.length; s++) {
+    var sh = sheets[s];
+    if (SYSTEM_TABS[sh.getName()]) continue;
+    var lastRow = sh.getLastRow();
+    if (lastRow < 2) continue;
+    var idCol = sh.getRange(2, 2, lastRow - 1, 1).getValues();
+    for (var i = 0; i < idCol.length; i++) {
+      if (String(idCol[i][0] || "").trim() === target) {
+        return { sheet: sh, rowNum: i + 2, tabName: sh.getName() };
+      }
+    }
+  }
+  return null;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Google Drive Folder & Asset Upload Helpers                                 */
+/* -------------------------------------------------------------------------- */
+
+function uploadPublicAsset_(fileName, contentType, dataUrl) {
+  var root = getOrCreateFolder_(DriveApp.getRootFolder(), ROOT_DRIVE_FOLDER_NAME);
+  var assetsFolder = getOrCreateFolder_(root, WEBSITE_ASSETS_FOLDER_NAME);
+  var parts = String(dataUrl || "").split(",");
+  if (parts.length !== 2) throw new Error("Invalid base64 data URL.");
+  var mimeMatch = parts[0].match(/data:([^;]+);base64/);
+  var mime = (mimeMatch && mimeMatch[1]) || contentType || "image/jpeg";
+  var bytes = Utilities.base64Decode(parts[1]);
+  var safeName = new Date().getTime() + "_" + sanitizeName_(fileName || "asset.jpg");
+  var file = assetsFolder.createFile(Utilities.newBlob(bytes, mime, safeName));
+  // Make CMS website asset viewable so all public website visitors can see the image
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  var id = file.getId();
+  return {
+    fileId: id,
+    name: safeName,
+    url: "https://drive.google.com/thumbnail?id=" + id + "&sz=w1600",
+    viewUrl: file.getUrl(),
+  };
+}
+
 function createSubmissionFolder_(categoryName, uniqueId, personName, fields, documents) {
   var root = getOrCreateFolder_(DriveApp.getRootFolder(), ROOT_DRIVE_FOLDER_NAME);
   var categoryFolder = getOrCreateFolder_(root, categoryName);
   var recordFolderName = sanitizeName_(uniqueId + " - " + (personName || "Submission"));
   var recordFolder = categoryFolder.createFolder(recordFolderName);
 
-  // Save a readable summary file inside the unique submission folder
   var lines = [
     "Krishna Sports Academy — Official Submission Record",
     "Category / Tab: " + categoryName,
@@ -149,7 +405,6 @@ function createSubmissionFolder_(categoryName, uniqueId, personName, fields, doc
   }
   recordFolder.createFile("submission-details.txt", lines.join("\n"), MimeType.PLAIN_TEXT);
 
-  // Save any uploaded documents (base64 data URLs) and capture exact Drive links
   var uploadedFiles = [];
   for (var j = 0; j < (documents || []).length; j++) {
     var doc = documents[j];
@@ -162,8 +417,7 @@ function createSubmissionFolder_(categoryName, uniqueId, personName, fields, doc
           var contentType = (mimeMatch && mimeMatch[1]) || doc.type || "application/octet-stream";
           var bytes = Utilities.base64Decode(parts[1]);
           var fileName = sanitizeName_((doc.label || "doc") + "_" + (doc.name || "file"));
-          var blob = Utilities.newBlob(bytes, contentType, fileName);
-          var savedFile = recordFolder.createFile(blob);
+          var savedFile = recordFolder.createFile(Utilities.newBlob(bytes, contentType, fileName));
           uploadedFiles.push({
             label: doc.label || "Document",
             name: doc.name || fileName,
@@ -203,6 +457,10 @@ function createSubmissionFolder_(categoryName, uniqueId, personName, fields, doc
     uploadedFiles: uploadedFiles,
   };
 }
+
+/* -------------------------------------------------------------------------- */
+/* HTML Email Builder (With Styled Document Cards & Direct Drive Links)       */
+/* -------------------------------------------------------------------------- */
 
 function buildDocumentsHtml_(uploadedFiles, driveFolderUrl) {
   if (!uploadedFiles || uploadedFiles.length === 0) {
@@ -282,7 +540,6 @@ function sendNotificationEmail_(recipient, subject, fields, sheetTab, driveFolde
   var hasDocs = type === "admission" || (uploadedFiles && uploadedFiles.length > 0);
   for (var i = 0; i < (fields || []).length; i++) {
     var f = fields[i];
-    // Skip raw inline "Documents" summary row when showing styled document cards below
     if (hasDocs && f.label === "Documents") continue;
     rowsHtml +=
       "<tr>" +
@@ -348,17 +605,122 @@ function sendNotificationEmail_(recipient, subject, fields, sheetTab, driveFolde
   });
 }
 
+/* -------------------------------------------------------------------------- */
+/* HTTP Router (doPost & doGet)                                               */
+/* -------------------------------------------------------------------------- */
+
 function doPost(e) {
   try {
     var payload = JSON.parse((e.postData && e.postData.contents) || "{}");
 
     if (OPTIONAL_SHARED_SECRET && payload.secret !== OPTIONAL_SHARED_SECRET) {
-      return ContentService
-        .createTextOutput(JSON.stringify({ ok: false, error: "Unauthorized webhook request." }))
-        .setMimeType(ContentService.MimeType.JSON);
+      return jsonResponse_({ ok: false, error: "Unauthorized webhook request." });
     }
 
-    var type = String(payload.type || "contact");
+    var action = String(payload.action || payload.type || "contact");
+
+    // --- CMS CRUD ---
+    if (action === "getCms") {
+      var cmsRead = readKvTable_("CMS_Data");
+      return jsonResponse_({ ok: true, data: cmsRead.map, updatedAt: cmsRead.updatedAt });
+    }
+    if (action === "saveCms") {
+      var cmsTs = upsertKvEntries_("CMS_Data", payload.sections || {}, payload.updatedBy);
+      appendActivity_("cms", "Website CMS published", "Updated live content by " + (payload.updatedBy || "Super Admin"));
+      return jsonResponse_({ ok: true, updatedAt: cmsTs });
+    }
+    if (action === "resetCms") {
+      clearKvTable_("CMS_Data");
+      appendActivity_("cms", "CMS reset to defaults", "Reset by " + (payload.updatedBy || "Super Admin"));
+      return jsonResponse_({ ok: true });
+    }
+
+    // --- Theme CRUD ---
+    if (action === "getTheme") {
+      var themeRead = readKvTable_("Theme_Config");
+      return jsonResponse_({ ok: true, data: themeRead.map.published || null, draft: themeRead.map.draft || null, updatedAt: themeRead.updatedAt });
+    }
+    if (action === "saveTheme") {
+      var entry = {};
+      entry[payload.slot === "draft" ? "draft" : "published"] = payload.theme;
+      var themeTs = upsertKvEntries_("Theme_Config", entry, payload.updatedBy);
+      if (payload.slot !== "draft") {
+        appendActivity_("theme", "Theme published live", "Active theme set to " + ((payload.theme && payload.theme.name) || "Custom"));
+      }
+      return jsonResponse_({ ok: true, updatedAt: themeTs });
+    }
+    if (action === "resetTheme") {
+      clearKvTable_("Theme_Config");
+      appendActivity_("theme", "Theme reset to default", "Reset by " + (payload.updatedBy || "Super Admin"));
+      return jsonResponse_({ ok: true });
+    }
+
+    // --- Admin Profile ---
+    if (action === "getAdminProfile") {
+      var prof = readKvTable_("Admin_Profile");
+      return jsonResponse_({ ok: true, data: prof.map.superAdmin || null });
+    }
+    if (action === "saveAdminProfile") {
+      upsertKvEntries_("Admin_Profile", { superAdmin: payload.profile || {} }, payload.updatedBy);
+      return jsonResponse_({ ok: true, data: payload.profile });
+    }
+
+    // --- Asset Upload (CMS images -> Google Drive Website Assets) ---
+    if (action === "uploadAsset") {
+      var uploaded = uploadPublicAsset_(payload.fileName, payload.contentType, payload.dataUrl);
+      return jsonResponse_({ ok: true, file: uploaded });
+    }
+
+    // --- Admissions Management ---
+    if (action === "getAdmissions") {
+      return jsonResponse_({
+        ok: true,
+        admissions: getAllAdmissions_(),
+        activities: listActivities_(30),
+      });
+    }
+    if (action === "updateAdmission") {
+      var found = findAdmissionRow_(payload.applicationId);
+      if (!found) return jsonResponse_({ ok: false, error: "Admission record not found." });
+      // Ensure column 19 (Internal Notes) header exists
+      if (found.sheet.getLastColumn() < ADMISSION_HEADERS.length) {
+        found.sheet
+          .getRange(1, ADMISSION_HEADERS.length)
+          .setValue("Internal Notes")
+          .setFontWeight("bold")
+          .setBackground("#0F1318")
+          .setFontColor("#FFFFFF");
+      }
+      if (payload.status !== undefined) {
+        found.sheet.getRange(found.rowNum, 18).setValue(String(payload.status));
+        appendActivity_("status", "Application marked " + payload.status, payload.applicationId + " updated by " + (payload.updatedBy || "Super Admin"));
+      }
+      if (payload.internalNotes !== undefined) {
+        found.sheet.getRange(found.rowNum, 19).setValue(asPlainText_(payload.internalNotes));
+      }
+      return jsonResponse_({ ok: true, applicationId: payload.applicationId, sheetTab: found.tabName });
+    }
+    if (action === "deleteAdmission") {
+      var delFound = findAdmissionRow_(payload.applicationId);
+      if (!delFound) return jsonResponse_({ ok: false, error: "Admission record not found." });
+      delFound.sheet.deleteRow(delFound.rowNum);
+      appendActivity_("admission", "Application deleted", payload.applicationId + " removed from " + delFound.tabName);
+      return jsonResponse_({ ok: true, applicationId: payload.applicationId });
+    }
+
+    // --- System Email (e.g., Forgot Password notice) ---
+    if (action === "sendEmail") {
+      MailApp.sendEmail({
+        to: payload.to || RECIPIENT_EMAIL,
+        subject: payload.subject || "[Krishna Sports Academy] Notification",
+        body: payload.text || "",
+        htmlBody: payload.html || undefined,
+      });
+      return jsonResponse_({ ok: true, emailSent: true });
+    }
+
+    // --- Contact & Course Admission Submissions (existing pipeline) ---
+    var type = action === "admission" ? "admission" : "contact";
     var uniqueId = String(payload.uniqueId || "REQ-" + new Date().getTime());
     var sheetTab = String(payload.sheetTab || (type === "admission" ? "Karate" : "Contact Inquiries"));
     var folderCategory = String(payload.folderCategory || sheetTab);
@@ -368,7 +730,6 @@ function doPost(e) {
     var recipient = String(payload.recipientEmail || RECIPIENT_EMAIL).trim();
     var personName = type === "admission" ? rec.studentName : rec.name;
 
-    // 1. Create unique folder inside Google Drive under Root -> Course/Contact Category -> UniqueID - Name
     var folderResult = createSubmissionFolder_(
       folderCategory,
       uniqueId,
@@ -379,14 +740,16 @@ function doPost(e) {
     var driveFolderUrl = folderResult.driveFolderUrl;
     var uploadedFiles = folderResult.uploadedFiles || [];
 
-    // 2. Append row to the matching Sheet Tab (auto-creates tab if it's a brand new CMS course)
     var sheet;
     if (type === "admission") {
-      var docsCell = uploadedFiles.length > 0
-        ? uploadedFiles.map(function (uf) {
-            return uf.label + ": " + uf.name + (uf.url ? " (" + uf.url + ")" : "");
-          }).join("\n")
-        : (rec.documentsSummary || "No documents attached");
+      var docsCell =
+        uploadedFiles.length > 0
+          ? uploadedFiles
+              .map(function (uf) {
+                return uf.label + ": " + uf.name + (uf.url ? " (" + uf.url + ")" : "");
+              })
+              .join("\n")
+          : rec.documentsSummary || "No documents attached";
 
       sheet = getOrCreateTab_(sheetTab, ADMISSION_HEADERS);
       sheet.appendRow([
@@ -408,7 +771,9 @@ function doPost(e) {
         asPlainText_(docsCell),
         driveFolderUrl,
         rec.status || "New",
+        "",
       ]);
+      appendActivity_("admission", "New " + sheetTab + " admission", (rec.studentName || "") + " (" + uniqueId + ")");
     } else {
       sheet = getOrCreateTab_(sheetTab, CONTACT_HEADERS);
       sheet.appendRow([
@@ -423,9 +788,9 @@ function doPost(e) {
         rec.status || "New",
         driveFolderUrl,
       ]);
+      appendActivity_("contact", "New contact inquiry", (rec.name || "") + " (" + uniqueId + ")");
     }
 
-    // 3. Send email notification to tyrion.mastermind@gmail.com (with styled document cards + Drive links!)
     var emailSent = false;
     if (payload.sendEmail !== false && recipient) {
       sendNotificationEmail_(
@@ -441,48 +806,44 @@ function doPost(e) {
       emailSent = true;
     }
 
-    return ContentService
-      .createTextOutput(
-        JSON.stringify({
-          ok: true,
-          uniqueId: uniqueId,
-          sheetTab: sheetTab,
-          driveFolderUrl: driveFolderUrl,
-          uploadedFiles: uploadedFiles,
-          emailSent: emailSent,
-        })
-      )
-      .setMimeType(ContentService.MimeType.JSON);
+    return jsonResponse_({
+      ok: true,
+      uniqueId: uniqueId,
+      sheetTab: sheetTab,
+      driveFolderUrl: driveFolderUrl,
+      uploadedFiles: uploadedFiles,
+      emailSent: emailSent,
+    });
   } catch (err) {
-    return ContentService
-      .createTextOutput(JSON.stringify({ ok: false, error: err.message }))
-      .setMimeType(ContentService.MimeType.JSON);
+    return jsonResponse_({ ok: false, error: err.message });
   }
 }
 
 function doGet() {
-  return ContentService
-    .createTextOutput(
-      JSON.stringify({ ok: true, service: "Krishna Sports Academy Unified Webhook (Sheets + Drive + Email)" })
-    )
-    .setMimeType(ContentService.MimeType.JSON);
+  return jsonResponse_({
+    ok: true,
+    service: "Krishna Sports Academy Unified Backend Bridge (Sheets DB + Drive + Email)",
+    version: "2.0",
+  });
 }
 
 /**
- * Optional 1-click setup helper:
- * Select "setupFoldersAndTabs" in the Apps Script toolbar and click Run
- * to pre-create the root Drive folder, all course subfolders, and all Sheet tabs right now.
+ * 1-click setup helper: Run from the Apps Script toolbar to initialize ALL
+ * database tabs and Drive folders.
  */
 function setupFoldersAndTabs() {
   var root = getOrCreateFolder_(DriveApp.getRootFolder(), ROOT_DRIVE_FOLDER_NAME);
-  var categories = ["Contact Inquiries", "Karate", "Taekwondo", "Both (Dual Track)"];
+  var categories = ["Contact Inquiries", "Karate", "Taekwondo", "Both (Dual Track)", WEBSITE_ASSETS_FOLDER_NAME];
   for (var i = 0; i < categories.length; i++) {
     getOrCreateFolder_(root, categories[i]);
-    if (categories[i] === "Contact Inquiries") {
-      getOrCreateTab_(categories[i], CONTACT_HEADERS);
-    } else {
-      getOrCreateTab_(categories[i], ADMISSION_HEADERS);
-    }
   }
+  getOrCreateTab_("Contact Inquiries", CONTACT_HEADERS);
+  getOrCreateTab_("Karate", ADMISSION_HEADERS);
+  getOrCreateTab_("Taekwondo", ADMISSION_HEADERS);
+  getOrCreateTab_("Both (Dual Track)", ADMISSION_HEADERS);
+  getOrCreateTab_("CMS_Data", KV_HEADERS);
+  getOrCreateTab_("Theme_Config", KV_HEADERS);
+  getOrCreateTab_("Activity_Log", ACTIVITY_HEADERS);
+  getOrCreateTab_("Admin_Profile", KV_HEADERS);
   Logger.log("Setup complete! Root Drive Folder URL: " + root.getUrl());
 }

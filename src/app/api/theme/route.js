@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { DEFAULT_THEME } from "@/mock/defaultTheme";
-import { getSupabaseAnonServerClient } from "@/lib/supabase/server";
-import { requireAdminAuth } from "@/lib/supabase/authCheck";
+import { callSheetsDb, isSheetsDbConfigured } from "@/lib/sheetsDb";
+import { requireSuperAdmin } from "@/lib/adminAuth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,85 +19,68 @@ function mergeWithDefaultTheme(saved) {
 
 export async function GET() {
   try {
-    const supabase = getSupabaseAnonServerClient();
-    if (!supabase) {
+    if (!isSheetsDbConfigured()) {
       return NextResponse.json(
         { ok: true, source: "default", data: DEFAULT_THEME },
         { headers: { "Cache-Control": "no-store" } }
       );
     }
 
-    const { data, error } = await supabase
-      .from("site_settings")
-      .select("value, updated_at")
-      .eq("key", "theme")
-      .maybeSingle();
-
-    if (error) {
-      return NextResponse.json(
-        { ok: true, source: "default-fallback", warning: error.message, data: DEFAULT_THEME },
-        { headers: { "Cache-Control": "no-store" } }
-      );
-    }
-
+    const res = await callSheetsDb("getTheme");
     return NextResponse.json(
       {
         ok: true,
-        source: data?.value ? "supabase" : "default",
-        updatedAt: data?.updated_at || null,
-        data: mergeWithDefaultTheme(data?.value),
+        source: res?.data ? "google-sheets" : "default",
+        updatedAt: res?.updatedAt || null,
+        data: mergeWithDefaultTheme(res?.data),
+        draft: res?.draft ? mergeWithDefaultTheme(res.draft) : null,
       },
       { headers: { "Cache-Control": "no-store" } }
     );
   } catch (err) {
     return NextResponse.json(
-      { ok: false, error: err.message || "Failed to load theme." },
-      { status: 500 }
+      { ok: true, source: "default-fallback", warning: err.message, data: DEFAULT_THEME },
+      { headers: { "Cache-Control": "no-store" } }
     );
   }
 }
 
 export async function PUT(request) {
-  const { user, admin, errorResponse } = await requireAdminAuth(request);
+  const { session, errorResponse } = requireSuperAdmin(request);
   if (errorResponse) return errorResponse;
 
   try {
-    const theme = await request.json().catch(() => null);
+    const body = await request.json().catch(() => null);
+    const theme = body?.theme || body;
+    const slot = body?.slot === "draft" ? "draft" : "published";
+
     if (!theme || typeof theme !== "object") {
       return NextResponse.json({ ok: false, error: "Invalid theme payload." }, { status: 400 });
     }
 
-    const { data, error } = await admin
-      .from("site_settings")
-      .upsert(
-        {
-          key: "theme",
-          value: theme,
-          updated_at: new Date().toISOString(),
-          updated_by: user.email || user.id,
-        },
-        { onConflict: "key" }
-      )
-      .select("value, updated_at")
-      .single();
+    if (!isSheetsDbConfigured()) {
+      return NextResponse.json(
+        { ok: false, error: "GOOGLE_SHEETS_WEBHOOK_URL is not configured." },
+        { status: 503 }
+      );
+    }
 
-    if (error) throw error;
-
-    await admin.from("admin_activities").insert({
-      id: `act-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-      type: "theme",
-      title: "Theme published live",
-      detail: `Active theme set to "${theme.name || theme.mode}" by ${user.email || "admin"}`,
+    const res = await callSheetsDb("saveTheme", {
+      theme,
+      slot,
+      updatedBy: session.email,
     });
 
     return NextResponse.json({
       ok: true,
-      updatedAt: data.updated_at,
-      data: mergeWithDefaultTheme(data.value),
+      source: "google-sheets",
+      slot,
+      updatedAt: res.updatedAt,
+      data: mergeWithDefaultTheme(theme),
     });
   } catch (err) {
     return NextResponse.json(
-      { ok: false, error: err.message || "Failed to publish theme." },
+      { ok: false, error: err.message || "Failed to save theme to Google Sheets." },
       { status: 500 }
     );
   }

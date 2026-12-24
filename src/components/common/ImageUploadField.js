@@ -1,22 +1,25 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Upload, X, Image as ImageIcon } from "lucide-react";
+import { Upload, X, Image as ImageIcon, Loader2 } from "lucide-react";
 import { fileToDataUrl, validateFile } from "@/utils/validators";
+import { admissionService } from "@/services/admissionService";
 
 /**
- * Reusable local image uploader for CMS panels.
- * Converts valid images into a local preview data URL or accepts an external/local path URL.
+ * Reusable image uploader for CMS panels.
+ * Uploads valid images directly to Google Drive (`Website Assets/`) via `/api/upload`
+ * and stores the lightweight embeddable Drive URL inside Google Sheets `CMS_Data`.
  */
 export function ImageUploadField({
   label,
   value,
   onChange,
-  placeholder = "/images/karate-class.jpg or https://...",
-  hint = "Upload JPG/PNG/WEBP (max 3 MB) or paste an image URL.",
+  placeholder = "/images/karate-class.jpg or Google Drive URL",
+  hint = "Uploads to Google Drive Website Assets (JPG/PNG/WEBP, max 3 MB) or paste any image URL.",
 }) {
   const inputRef = useRef(null);
   const [error, setError] = useState("");
+  const [uploading, setUploading] = useState(false);
 
   const handleFile = async (e) => {
     const file = e.target.files?.[0];
@@ -25,13 +28,23 @@ export function ImageUploadField({
     const check = validateFile(file, { allowPdf: false });
     if (!check.valid) {
       setError(check.error);
+      e.target.value = "";
       return;
     }
+
+    setUploading(true);
     try {
       const dataUrl = await fileToDataUrl(file);
-      onChange(dataUrl);
-    } catch {
-      setError("Failed to preview image.");
+      const uploaded = await admissionService.uploadAsset({
+        fileName: file.name,
+        contentType: file.type,
+        dataUrl,
+      });
+      onChange(uploaded.url);
+    } catch (err) {
+      setError(err.message || "Google Drive upload failed.");
+    } finally {
+      setUploading(false);
     }
     e.target.value = "";
   };
@@ -72,11 +85,12 @@ export function ImageUploadField({
             />
             <button
               type="button"
+              disabled={uploading}
               onClick={() => inputRef.current?.click()}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 text-sm font-medium shrink-0 transition"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 text-sm font-medium shrink-0 transition disabled:opacity-60"
             >
-              <Upload className="w-4 h-4" />
-              Upload
+              {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+              {uploading ? "Uploading..." : "Upload to Drive"}
             </button>
             <input
               ref={inputRef}

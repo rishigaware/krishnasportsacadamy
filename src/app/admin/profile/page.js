@@ -2,19 +2,18 @@
 
 import { useState } from "react";
 import { Save, RotateCcw } from "lucide-react";
-import { useAuth, useAdmissions, useCMS, useTheme, useToast } from "@/hooks";
+import { useAuth, useCMS, useTheme, useToast } from "@/hooks";
 import { ImageUploadField } from "@/components/common/ImageUploadField";
 
 export default function AdminProfilePage() {
   const { user, updateProfile } = useAuth();
-  const { resetAdmissions } = useAdmissions();
   const { resetCMS } = useCMS();
   const { resetTheme } = useTheme();
   const { showToast } = useToast();
 
   const [form, setForm] = useState({
     name: user?.name || "",
-    role: user?.role || "",
+    role: user?.role || "Super Admin",
     email: user?.email || "",
     phone: user?.phone || "",
     department: user?.department || "",
@@ -23,21 +22,31 @@ export default function AdminProfilePage() {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    await updateProfile(form);
-    showToast("Demo admin profile updated.", "success");
+    try {
+      await updateProfile(form);
+      showToast("Super Admin profile saved to Google Sheets.", "success");
+    } catch (err) {
+      showToast(err.message || "Failed to save profile.", "error");
+    }
   };
 
-  const handleResetAllDemo = async () => {
-    if (!window.confirm("Reset all CMS content, theme settings, and mock admissions back to defaults?")) return;
-    await Promise.all([resetCMS(), resetTheme(), resetAdmissions()]);
-    showToast("All demo data reset to default values.", "info");
+  const handleResetSiteContent = async () => {
+    if (!window.confirm("Reset live CMS content and theme settings in Google Sheets back to defaults?")) return;
+    try {
+      await Promise.all([resetCMS(), resetTheme()]);
+      showToast("Live CMS & Theme restored to defaults.", "info");
+    } catch (err) {
+      showToast(err.message || "Reset failed.", "error");
+    }
   };
 
   return (
     <div className="max-w-3xl space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-slate-900">Admin Profile</h2>
-        <p className="text-sm text-slate-500">Update demonstration administrator details stored locally.</p>
+        <h2 className="text-2xl font-bold text-slate-900">Super Admin Profile</h2>
+        <p className="text-sm text-slate-500">
+          Stored in the <code>Admin_Profile</code> tab of your Google Sheet (never stores passwords).
+        </p>
       </div>
 
       <form onSubmit={handleSave} className="bg-white rounded-xl border border-slate-200 p-6 space-y-5 shadow-sm">
@@ -67,12 +76,12 @@ export default function AdminProfilePage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Email</label>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Email (Read-Only)</label>
             <input
               type="email"
+              readOnly
               value={form.email}
-              onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600"
             />
           </div>
           <div>
@@ -105,17 +114,17 @@ export default function AdminProfilePage() {
 
       <div className="bg-rose-50 border border-rose-200 rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h3 className="font-bold text-rose-900">Reset All Demo Data</h3>
+          <h3 className="font-bold text-rose-900">Reset Live CMS &amp; Theme</h3>
           <p className="text-xs text-rose-700 mt-0.5">
-            Restore CMS content, custom theme, and mock admissions to factory defaults.
+            Clears <code>CMS_Data</code> and <code>Theme_Config</code> tabs in Google Sheets so the site returns to defaults.
           </p>
         </div>
         <button
           type="button"
-          onClick={handleResetAllDemo}
+          onClick={handleResetSiteContent}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shrink-0 transition"
         >
-          <RotateCcw className="w-4 h-4" /> Reset Everything
+          <RotateCcw className="w-4 h-4" /> Reset Site Content
         </button>
       </div>
     </div>

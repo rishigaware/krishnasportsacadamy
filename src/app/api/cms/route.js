@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { DEFAULT_CMS } from "@/mock/defaultCMS";
-import { getSupabaseAnonServerClient } from "@/lib/supabase/server";
-import { requireAdminAuth } from "@/lib/supabase/authCheck";
+import { callSheetsDb, isSheetsDbConfigured } from "@/lib/sheetsDb";
+import { requireSuperAdmin } from "@/lib/adminAuth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,46 +22,41 @@ function mergeWithDefaultCms(saved) {
 
 export async function GET() {
   try {
-    const supabase = getSupabaseAnonServerClient();
-    if (!supabase) {
+    if (!isSheetsDbConfigured()) {
       return NextResponse.json(
         { ok: true, source: "default", data: DEFAULT_CMS },
         { headers: { "Cache-Control": "no-store" } }
       );
     }
 
-    const { data, error } = await supabase
-      .from("site_settings")
-      .select("value, updated_at")
-      .eq("key", "cms")
-      .maybeSingle();
-
-    if (error) {
-      return NextResponse.json(
-        { ok: true, source: "default-fallback", warning: error.message, data: DEFAULT_CMS },
-        { headers: { "Cache-Control": "no-store" } }
-      );
-    }
+    const res = await callSheetsDb("getCms");
+    const saved = res?.data && Object.keys(res.data).length > 0 ? res.data : null;
 
     return NextResponse.json(
       {
         ok: true,
-        source: data?.value ? "supabase" : "default",
-        updatedAt: data?.updated_at || null,
-        data: mergeWithDefaultCms(data?.value),
+        source: saved ? "google-sheets" : "default",
+        updatedAt: res?.updatedAt || null,
+        data: mergeWithDefaultCms(saved),
       },
       { headers: { "Cache-Control": "no-store" } }
     );
   } catch (err) {
+    // Gracefully return defaults if the Apps Script hasn't been redeployed to v2 yet
     return NextResponse.json(
-      { ok: false, error: err.message || "Failed to load CMS content." },
-      { status: 500 }
+      {
+        ok: true,
+        source: "default-fallback",
+        warning: err.message,
+        data: DEFAULT_CMS,
+      },
+      { headers: { "Cache-Control": "no-store" } }
     );
   }
 }
 
 export async function PUT(request) {
-  const { user, admin, errorResponse } = await requireAdminAuth(request);
+  const { session, errorResponse } = requireSuperAdmin(request);
   if (errorResponse) return errorResponse;
 
   try {
@@ -70,37 +65,40 @@ export async function PUT(request) {
       return NextResponse.json({ ok: false, error: "Invalid CMS payload." }, { status: 400 });
     }
 
-    const { data, error } = await admin
-      .from("site_settings")
-      .upsert(
-        {
-          key: "cms",
-          value: content,
-          updated_at: new Date().toISOString(),
-          updated_by: user.email || user.id,
-        },
-        { onConflict: "key" }
-      )
-      .select("value, updated_at")
-      .single();
+    if (!isSheetsDbConfigured()) {
+      return NextResponse.json(
+        { ok: false, error: "GOOGLE_SHEETS_WEBHOOK_URL is not configured on the server." },
+        { status: 503 }
+      );
+    }
 
-    if (error) throw error;
+    // Store each CMS section in its own Google Sheets row to stay under the 50k char cell limit
+    const sections = {
+      header: content.header,
+      hero: content.hero,
+      homeSections: content.homeSections,
+      about: content.about,
+      courses: content.courses,
+      gallery: content.gallery,
+      testimonials: content.testimonials,
+      contact: content.contact,
+      footer: content.footer,
+    };
 
-    await admin.from("admin_activities").insert({
-      id: `act-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-      type: "cms",
-      title: "Website CMS published",
-      detail: `Updated live site content by ${user.email || "admin"}`,
+    const res = await callSheetsDb("saveCms", {
+      sections,
+      updatedBy: session.email,
     });
 
     return NextResponse.json({
       ok: true,
-      updatedAt: data.updated_at,
-      data: mergeWithDefaultCms(data.value),
+      source: "google-sheets",
+      updatedAt: res.updatedAt,
+      data: mergeWithDefaultCms(sections),
     });
   } catch (err) {
     return NextResponse.json(
-      { ok: false, error: err.message || "Failed to save CMS content." },
+      { ok: false, error: err.message || "Failed to save CMS content to Google Sheets." },
       { status: 500 }
     );
   }

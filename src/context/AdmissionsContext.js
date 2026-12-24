@@ -1,24 +1,21 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { MOCK_ADMISSIONS, MOCK_ACTIVITIES } from "@/mock/mockAdmissions";
 import { admissionService } from "@/services/admissionService";
 import { generateApplicationId, generateId } from "@/utils/formatters";
-import { isSupabaseClientConfigured } from "@/lib/supabase/config";
 import { useAuth } from "@/context/AuthContext";
 
 const AdmissionsContext = createContext(null);
 
 export function AdmissionsProvider({ children }) {
   const { isAuthenticated, hydrated: authHydrated } = useAuth();
-  const [admissions, setAdmissions] = useState(MOCK_ADMISSIONS);
-  const [activities, setActivities] = useState(MOCK_ACTIVITIES);
+  const [admissions, setAdmissions] = useState([]);
+  const [activities, setActivities] = useState([]);
   const [hydrated, setHydrated] = useState(false);
 
   const loadFeed = useCallback(async () => {
-    const live = isSupabaseClientConfigured();
-    if (live && !isAuthenticated) {
-      // Never expose student admissions to unauthenticated visitors
+    if (!isAuthenticated) {
+      // Never fetch or expose student admission records to unauthenticated visitors
       setAdmissions([]);
       setActivities([]);
       setHydrated(true);
@@ -29,10 +26,8 @@ export function AdmissionsProvider({ children }) {
       setAdmissions(feed.admissions || []);
       setActivities(feed.activities || []);
     } catch {
-      if (!live) {
-        setAdmissions(MOCK_ADMISSIONS);
-        setActivities(MOCK_ACTIVITIES);
-      }
+      setAdmissions([]);
+      setActivities([]);
     } finally {
       setHydrated(true);
     }
@@ -43,23 +38,6 @@ export function AdmissionsProvider({ children }) {
     loadFeed();
   }, [authHydrated, loadFeed]);
 
-  const pushActivity = useCallback(
-    async (entry) => {
-      if (isSupabaseClientConfigured()) return;
-      const next = [
-        {
-          id: generateId("act"),
-          timestamp: new Date().toISOString(),
-          ...entry,
-        },
-        ...activities,
-      ].slice(0, 30);
-      setActivities(next);
-      await admissionService.saveActivities(next);
-    },
-    [activities]
-  );
-
   const submitAdmission = useCallback(
     async (formData, documents = []) => {
       const apiRes = await admissionService.submitAdmissionApplication({
@@ -68,13 +46,15 @@ export function AdmissionsProvider({ children }) {
       });
 
       const newRecord = {
-        id: apiRes.recordId || generateId("adm"),
+        id: apiRes.id || generateId("adm"),
         applicationId: apiRes.id || generateApplicationId(),
         ...formData,
         status: "New",
         submittedAt: apiRes.submittedAt || new Date().toISOString(),
         internalNotes: "",
-        documents,
+        documents: Array.isArray(apiRes.uploadedFiles) && apiRes.uploadedFiles.length > 0
+          ? apiRes.uploadedFiles.map((f, i) => ({ ...f, id: `doc-${i + 1}` }))
+          : documents,
         sheetTab: apiRes.sheetTab,
         driveFolderUrl: apiRes.driveFolderUrl || "",
         delivery: {
@@ -82,97 +62,54 @@ export function AdmissionsProvider({ children }) {
           emailSent: Boolean(apiRes.emailSent),
           sheetSaved: Boolean(apiRes.sheetSaved),
           driveSaved: Boolean(apiRes.driveSaved),
-          dbSaved: Boolean(apiRes.dbSaved),
           recipient: apiRes.recipient || "tyrion.mastermind@gmail.com",
           sheetTab: apiRes.sheetTab,
           driveFolderUrl: apiRes.driveFolderUrl || "",
         },
       };
 
-      if (!isSupabaseClientConfigured() || isAuthenticated) {
-        const next = [newRecord, ...admissions];
-        setAdmissions(next);
-        await admissionService.saveAll(next);
+      if (isAuthenticated) {
+        setAdmissions((prev) => [newRecord, ...prev]);
       }
-      await pushActivity({
-        type: "admission",
-        title: `New ${newRecord.course} admission submitted`,
-        detail: `${newRecord.studentName} applied for ${newRecord.course} (${newRecord.applicationId}) -> Tab: ${apiRes.sheetTab || newRecord.course}`,
-      });
       return newRecord;
     },
-    [admissions, isAuthenticated, pushActivity]
+    [isAuthenticated]
   );
 
   const updateAdmissionStatus = useCallback(
     async (id, status) => {
-      if (isSupabaseClientConfigured()) {
-        const updated = await admissionService.updateAdmission(id, { status });
-        setAdmissions((prev) => prev.map((item) => (item.id === id ? updated : item)));
-        return;
-      }
-
-      let targetName = "";
-      let targetAppId = "";
-      const next = admissions.map((item) => {
-        if (item.id === id) {
-          targetName = item.studentName;
-          targetAppId = item.applicationId;
-          return { ...item, status };
-        }
-        return item;
-      });
-      setAdmissions(next);
-      await admissionService.saveAll(next);
-      await pushActivity({
-        type: "status",
-        title: `Application marked ${status}`,
-        detail: `${targetName} (${targetAppId}) status changed to ${status}`,
-      });
+      await admissionService.updateAdmission(id, { status });
+      setAdmissions((prev) =>
+        prev.map((item) => (item.id === id || item.applicationId === id ? { ...item, status } : item))
+      );
     },
-    [admissions, pushActivity]
+    []
   );
 
   const updateAdmissionNotes = useCallback(
     async (id, internalNotes) => {
-      if (isSupabaseClientConfigured()) {
-        const updated = await admissionService.updateAdmission(id, { internalNotes });
-        setAdmissions((prev) => prev.map((item) => (item.id === id ? updated : item)));
-        return;
-      }
-
-      const next = admissions.map((item) =>
-        item.id === id ? { ...item, internalNotes } : item
+      await admissionService.updateAdmission(id, { internalNotes });
+      setAdmissions((prev) =>
+        prev.map((item) =>
+          item.id === id || item.applicationId === id ? { ...item, internalNotes } : item
+        )
       );
-      setAdmissions(next);
-      await admissionService.saveAll(next);
     },
-    [admissions]
+    []
   );
 
   const deleteAdmission = useCallback(
     async (id) => {
-      if (isSupabaseClientConfigured()) {
-        await admissionService.deleteAdmission(id);
-        setAdmissions((prev) => prev.filter((item) => item.id !== id));
-        return;
-      }
-
-      const next = admissions.filter((item) => item.id !== id);
-      setAdmissions(next);
-      await admissionService.saveAll(next);
+      await admissionService.deleteAdmission(id);
+      setAdmissions((prev) =>
+        prev.filter((item) => item.id !== id && item.applicationId !== id)
+      );
     },
-    [admissions]
+    []
   );
 
   const resetAdmissions = useCallback(async () => {
-    if (isSupabaseClientConfigured()) {
-      await loadFeed();
-      return;
-    }
-    const res = await admissionService.resetDemoData();
-    setAdmissions(res.admissions);
-    setActivities(res.activities);
+    await loadFeed();
   }, [loadFeed]);
 
   return (
@@ -186,7 +123,6 @@ export function AdmissionsProvider({ children }) {
         updateAdmissionStatus,
         updateAdmissionNotes,
         deleteAdmission,
-        pushActivity,
         resetAdmissions,
       }}
     >
