@@ -1,16 +1,48 @@
-import apiClient from "./apiClient";
 import { storageService } from "./storageService";
 import { APP_CONFIG } from "@/config/appConfig";
 import { MOCK_ADMIN_PROFILE } from "@/mock/mockAdmin";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { isSupabaseClientConfigured } from "@/lib/supabase/config";
+
+function mapSupabaseUser(user) {
+  if (!user) return null;
+  const meta = user.user_metadata || {};
+  return {
+    id: user.id,
+    name: meta.name || user.email?.split("@")[0] || "Academy Admin",
+    role: meta.role || "Academy Administrator",
+    email: user.email,
+    phone: meta.phone || "",
+    department: meta.department || "Operations & Admissions",
+    avatar: meta.avatar || "/images/instructor-karate.jpg",
+    lastLogin: user.last_sign_in_at || new Date().toISOString(),
+  };
+}
 
 /**
- * FRONTEND DEMO AUTHENTICATION ONLY.
- * -----------------------------------
- * This service simulates login sessions in browser storage purely for UI
- * demonstration. It is NOT secure authentication. Replace these methods with
- * real server-side sessions (HttpOnly cookies / JWT / OAuth) before production.
+ * Auth service:
+ * - Uses REAL Supabase Auth when NEXT_PUBLIC_SUPABASE_URL & NEXT_PUBLIC_SUPABASE_ANON_KEY are set.
+ * - Falls back gracefully to frontend mock demo auth when Supabase is not yet configured.
  */
 export const authService = {
+  isLiveAuth() {
+    return isSupabaseClientConfigured();
+  },
+
+  async getSessionAsync() {
+    const supabase = getSupabaseBrowserClient();
+    if (supabase) {
+      const { data } = await supabase.auth.getSession();
+      if (!data?.session?.user) return null;
+      return {
+        authenticated: true,
+        mode: "supabase",
+        user: mapSupabaseUser(data.session.user),
+      };
+    }
+    return storageService.get(APP_CONFIG.storageKeys.authSession, null);
+  },
+
   getSession() {
     return storageService.get(APP_CONFIG.storageKeys.authSession, null);
   },
@@ -20,11 +52,19 @@ export const authService = {
   },
 
   async login({ email, password }) {
-    if (!APP_CONFIG.useMockApi) {
-      const { data } = await apiClient.post("/auth/login", { email, password });
-      return data;
+    const supabase = getSupabaseBrowserClient();
+    if (supabase) {
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw new Error(error.message || "Invalid email or password.");
+      return {
+        authenticated: true,
+        mode: "supabase",
+        user: mapSupabaseUser(data.user),
+      };
     }
-    await new Promise((r) => setTimeout(r, 550));
+
+    // Fallback mock demo login (only when Supabase is not configured)
+    await new Promise((r) => setTimeout(r, 450));
     if (!email || !password || password.length < 4) {
       throw new Error("Please enter a valid demo email and a password of at least 4 characters.");
     }
@@ -43,17 +83,30 @@ export const authService = {
   },
 
   async logout() {
-    if (!APP_CONFIG.useMockApi) {
-      await apiClient.post("/auth/logout");
+    const supabase = getSupabaseBrowserClient();
+    if (supabase) {
+      await supabase.auth.signOut();
+      return;
     }
     storageService.remove(APP_CONFIG.storageKeys.authSession);
   },
 
   async updateProfile(updates) {
-    if (!APP_CONFIG.useMockApi) {
-      const { data } = await apiClient.put("/auth/profile", updates);
-      return data;
+    const supabase = getSupabaseBrowserClient();
+    if (supabase) {
+      const { data, error } = await supabase.auth.updateUser({
+        data: {
+          name: updates.name,
+          role: updates.role,
+          phone: updates.phone,
+          department: updates.department,
+          avatar: updates.avatar,
+        },
+      });
+      if (error) throw new Error(error.message || "Failed to update profile.");
+      return mapSupabaseUser(data.user);
     }
+
     const nextProfile = { ...this.getProfile(), ...updates };
     storageService.set(APP_CONFIG.storageKeys.adminProfile, nextProfile);
     const session = this.getSession();
@@ -67,20 +120,26 @@ export const authService = {
   },
 
   async requestPasswordReset(email) {
-    if (!APP_CONFIG.useMockApi) {
-      const { data } = await apiClient.post("/auth/forgot-password", { email });
-      return data;
+    const supabase = getSupabaseBrowserClient();
+    if (supabase) {
+      const redirectTo =
+        typeof window !== "undefined" ? `${window.location.origin}/admin/change-password` : undefined;
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+      if (error) throw new Error(error.message);
+      return { ok: true, message: "Password reset link emailed. Please check your inbox." };
     }
-    await new Promise((r) => setTimeout(r, 500));
-    return { ok: true, message: "Demo simulation: if this were a live backend, a reset link would be emailed." };
+    await new Promise((r) => setTimeout(r, 450));
+    return { ok: true, message: "Demo simulation: no email was sent because Supabase is not configured." };
   },
 
   async changePassword({ currentPassword, newPassword }) {
-    if (!APP_CONFIG.useMockApi) {
-      const { data } = await apiClient.post("/auth/change-password", { currentPassword, newPassword });
-      return data;
+    const supabase = getSupabaseBrowserClient();
+    if (supabase) {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) throw new Error(error.message || "Failed to update password.");
+      return { ok: true, message: "Password updated successfully in Supabase Auth." };
     }
-    await new Promise((r) => setTimeout(r, 500));
+    await new Promise((r) => setTimeout(r, 450));
     return { ok: true, message: "Demo simulation complete. Password was not stored in browser storage." };
   },
 };

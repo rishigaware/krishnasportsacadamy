@@ -1,10 +1,10 @@
 import axios from "axios";
 import { APP_CONFIG } from "@/config/appConfig";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 /**
- * Centralized Axios HTTP client configured for future backend API integration.
- * Set NEXT_PUBLIC_USE_MOCK_API=false and NEXT_PUBLIC_API_BASE_URL in Vercel
- * environment variables when connecting to a live REST API.
+ * Centralized Axios HTTP client.
+ * Automatically attaches Supabase Auth access token when the admin is signed in.
  */
 const apiClient = axios.create({
   baseURL: APP_CONFIG.apiBaseUrl,
@@ -16,8 +16,22 @@ const apiClient = axios.create({
 });
 
 apiClient.interceptors.request.use(
-  (config) => {
-    // Future auth token attachment point (replace demo check with real HttpOnly cookie or token)
+  async (config) => {
+    if (typeof window !== "undefined") {
+      try {
+        const supabase = getSupabaseBrowserClient();
+        if (supabase) {
+          const { data } = await supabase.auth.getSession();
+          const token = data?.session?.access_token;
+          if (token) {
+            config.headers = config.headers || {};
+            config.headers.Authorization = `Bearer ${token}`;
+          }
+        }
+      } catch {
+        // leave unauthenticated if session lookup fails
+      }
+    }
     return config;
   },
   (error) => Promise.reject(error)
@@ -27,6 +41,7 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     const message =
+      error?.response?.data?.error ||
       error?.response?.data?.message ||
       error?.message ||
       "Unable to reach the server. Please try again.";

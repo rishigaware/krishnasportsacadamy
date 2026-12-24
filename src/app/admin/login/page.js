@@ -9,14 +9,21 @@ import { LogoMark } from "@/components/common/LogoMark";
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const { login, isAuthenticated, hydrated } = useAuth();
+  const { login, isAuthenticated, isLiveAuth, hydrated } = useAuth();
   const { cms } = useCMS();
   const { showToast } = useToast();
 
-  const [email, setEmail] = useState("admin-demo@krishnasportsacademy.local");
-  const [password, setPassword] = useState("demo1234");
+  const [email, setEmail] = useState(isLiveAuth ? "" : "admin-demo@krishnasportsacademy.local");
+  const [password, setPassword] = useState(isLiveAuth ? "" : "demo1234");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (isLiveAuth) {
+      setEmail("");
+      setPassword("");
+    }
+  }, [isLiveAuth]);
 
   useEffect(() => {
     if (hydrated && isAuthenticated) {
@@ -30,10 +37,13 @@ export default function AdminLoginPage() {
     setLoading(true);
     try {
       await login({ email, password });
-      showToast("Signed in to Demo Admin Dashboard.", "success");
+      showToast(
+        isLiveAuth ? "Signed in with Supabase Auth." : "Signed in to Demo Admin Dashboard.",
+        "success"
+      );
       router.push("/admin/dashboard");
     } catch (err) {
-      setError(err.message || "Demo sign-in failed.");
+      setError(err.message || "Sign-in failed.");
     } finally {
       setLoading(false);
     }
@@ -68,7 +78,7 @@ export default function AdminLoginPage() {
         </div>
 
         <p className="relative z-10 text-xs text-slate-400">
-          Frontend demonstration environment • No backend connected
+          {isLiveAuth ? "Secured by Supabase Auth & Postgres RLS" : "Frontend demonstration environment • No backend connected"}
         </p>
       </div>
 
@@ -86,21 +96,25 @@ export default function AdminLoginPage() {
           <div className="space-y-1.5">
             <h1 className="text-3xl font-extrabold text-white">Admin Sign In</h1>
             <p className="text-sm text-slate-400">
-              Enter any email and password (4+ chars) to launch the mock dashboard.
+              {isLiveAuth
+                ? "Sign in with your Supabase admin email & password to manage the live website."
+                : "Enter any email and password (4+ chars) to launch the mock dashboard."}
             </p>
           </div>
 
-          <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
-            <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-            <span>
-              <strong>Mock Auth Notice:</strong> This is a client-side demo login purely for previewing the admin interface. It provides <em>no</em> real security and stores no real credentials.
-            </span>
-          </div>
+          {!isLiveAuth && (
+            <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
+              <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+              <span>
+                <strong>Mock Auth Notice:</strong> Add <code>NEXT_PUBLIC_SUPABASE_URL</code> &amp; <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to enable real Supabase Auth and global live CMS updates.
+              </span>
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                Demo Email
+                {isLiveAuth ? "Admin Email" : "Demo Email"}
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5" />
@@ -117,7 +131,7 @@ export default function AdminLoginPage() {
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300">
-                  Demo Password
+                  {isLiveAuth ? "Password" : "Demo Password"}
                 </label>
                 <Link
                   href="/admin/forgot-password"

@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { authService } from "@/services/authService";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 const AuthContext = createContext(null);
 
@@ -10,9 +11,34 @@ export function AuthProvider({ children }) {
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    const existing = authService.getSession();
-    setSession(existing);
-    setHydrated(true);
+    let active = true;
+    authService.getSessionAsync().then((existing) => {
+      if (!active) return;
+      setSession(existing);
+      setHydrated(true);
+    });
+
+    const supabase = getSupabaseBrowserClient();
+    if (supabase) {
+      const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
+        if (!active) return;
+        if (!next?.user) {
+          setSession(null);
+        } else {
+          authService.getSessionAsync().then((mapped) => {
+            if (active) setSession(mapped);
+          });
+        }
+      });
+      return () => {
+        active = false;
+        listener?.subscription?.unsubscribe();
+      };
+    }
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const login = useCallback(async (credentials) => {
@@ -40,6 +66,7 @@ export function AuthProvider({ children }) {
         session,
         user: session?.user || null,
         isAuthenticated: Boolean(session?.authenticated),
+        isLiveAuth: authService.isLiveAuth(),
         hydrated,
         login,
         logout,

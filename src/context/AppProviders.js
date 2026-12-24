@@ -3,17 +3,17 @@
 import { ToastProvider } from "./ToastContext";
 import { ThemeProvider } from "./ThemeContext";
 import { CMSProvider } from "./CMSContext";
-import { AdmissionsProvider } from "./AdmissionsContext";
 import { AuthProvider } from "./AuthContext";
+import { AdmissionsProvider } from "./AdmissionsContext";
 
 export function AppProviders({ children }) {
   return (
     <ToastProvider>
       <ThemeProvider>
         <CMSProvider>
-          <AdmissionsProvider>
-            <AuthProvider>{children}</AuthProvider>
-          </AdmissionsProvider>
+          <AuthProvider>
+            <AdmissionsProvider>{children}</AdmissionsProvider>
+          </AuthProvider>
         </CMSProvider>
       </ThemeProvider>
     </ToastProvider>
