@@ -23,6 +23,7 @@ const ROUTE_LABELS = {
   theme: "Theme Customizer",
   profile: "Admin Profile",
   "change-password": "Change Password",
+  "account-migration": "Account & Switch Guide",
 };
 
 export function AdminTopbar({ onOpenMobile }) {

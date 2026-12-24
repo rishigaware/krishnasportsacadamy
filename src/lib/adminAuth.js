@@ -1,8 +1,8 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
+import { getServerAdminEmail } from "@/config/accountConfig";
 
 export const SESSION_COOKIE_NAME = "ksa_admin_session";
-const DEFAULT_ADMIN_EMAIL = "tyrion.mastermind@gmail.com";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
 function getSessionSecret() {
@@ -14,7 +14,7 @@ function getSessionSecret() {
 }
 
 export function getConfiguredAdminEmail() {
-  return (process.env.ADMIN_EMAIL || DEFAULT_ADMIN_EMAIL).trim().toLowerCase();
+  return getServerAdminEmail();
 }
 
 export function isAdminAuthConfigured() {

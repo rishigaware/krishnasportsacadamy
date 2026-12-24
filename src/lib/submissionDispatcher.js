@@ -1,6 +1,5 @@
 import nodemailer from "nodemailer";
-
-const DEFAULT_RECIPIENT = "tyrion.mastermind@gmail.com";
+import { getServerAccountEmail } from "@/config/accountConfig";
 
 export function escapeHtml(value = "") {
   return String(value)
@@ -298,7 +297,7 @@ export async function dispatchSubmission({
   rowData,
   documents = [],
 }) {
-  const recipient = process.env.CONTACT_RECIPIENT_EMAIL || DEFAULT_RECIPIENT;
+  const recipient = getServerAccountEmail();
   const webhookUrl = process.env.GOOGLE_SHEETS_WEBHOOK_URL;
   const dedicatedEmailConfigured = hasDedicatedEmailConfig();
 

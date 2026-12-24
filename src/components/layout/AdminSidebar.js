@@ -10,6 +10,7 @@ import {
   Palette,
   UserCircle,
   KeyRound,
+  ArrowRightLeft,
   LogOut,
   ExternalLink,
   PanelLeftClose,
@@ -39,6 +40,7 @@ const NAV_GROUPS = [
     links: [
       { href: "/admin/profile", label: "Admin Profile", icon: UserCircle },
       { href: "/admin/change-password", label: "Change Password", icon: KeyRound },
+      { href: "/admin/account-migration", label: "Account & Switch", icon: ArrowRightLeft },
     ],
   },
 ];
