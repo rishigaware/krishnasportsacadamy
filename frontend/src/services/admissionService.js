@@ -63,12 +63,13 @@ export const admissionService = {
   },
 
   async submitContactInquiry(payload) {
-    if (!APP_CONFIG.useMockApi) {
-      const { data } = await apiClient.post("/inquiries", payload);
-      return data;
+    const { data } = await apiClient.post("/api/contact", payload, {
+      baseURL: "",
+    });
+    if (!data?.ok) {
+      throw new Error(data?.error || "Could not submit your inquiry.");
     }
-    await new Promise((r) => setTimeout(r, 700));
-    return { ok: true, id: `INQ-${Date.now().toString().slice(-6)}` };
+    return data;
   },
 
   async resetDemoData() {

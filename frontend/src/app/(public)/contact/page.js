@@ -32,7 +32,7 @@ export default function ContactPage() {
   const { contact } = cms;
   const { showToast } = useToast();
   const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [sentResult, setSentResult] = useState(null);
 
   const {
     register,
@@ -48,10 +48,18 @@ export default function ContactPage() {
   const onSubmit = async (data) => {
     setSending(true);
     try {
-      await admissionService.submitContactInquiry(data);
-      setSent(true);
+      const res = await admissionService.submitContactInquiry(data);
+      setSentResult(res);
       reset();
-      showToast("Inquiry received (demo mode). Our team will reach out shortly!", "success");
+      if (res.emailSent && res.sheetSaved) {
+        showToast("Inquiry emailed and saved to Google Sheets!", "success");
+      } else if (res.emailSent) {
+        showToast("Inquiry emailed successfully!", "success");
+      } else if (res.sheetSaved) {
+        showToast("Inquiry saved to Google Sheets!", "success");
+      } else {
+        showToast("Inquiry validated (demo mode — configure env vars for live delivery).", "info");
+      }
     } catch (err) {
       showToast(err.message || "Could not send message.", "error");
     } finally {
@@ -185,14 +193,31 @@ export default function ContactPage() {
                 Ask about trial classes, uniform kits, batch slots, or school workshops.
               </p>
 
-              {sent ? (
+              {sentResult ? (
                 <div className="p-8 rounded-theme border border-emerald-500/30 bg-emerald-500/10 text-center space-y-3">
                   <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto" />
-                  <h3 className="font-bold text-lg">Message Sent (Demo Mode)</h3>
-                  <p className="text-sm opacity-80">Thank you for contacting Krishna Sports Academy.</p>
+                  <h3 className="font-bold text-lg">
+                    {sentResult.configured ? "Inquiry Submitted Successfully" : "Inquiry Logged (Setup Required)"}
+                  </h3>
+                  <p className="text-sm opacity-85">
+                    Reference ID: <span className="font-mono font-bold">{sentResult.id}</span>
+                  </p>
+                  <div className="flex flex-wrap justify-center gap-2 text-xs pt-1">
+                    <span className={`px-2.5 py-1 rounded-full font-semibold ${sentResult.emailSent ? "bg-emerald-500/15 text-emerald-700" : "bg-amber-500/15 text-amber-800"}`}>
+                      {sentResult.emailSent ? `Email Sent (${sentResult.recipient})` : "Email: Pending Env Setup"}
+                    </span>
+                    <span className={`px-2.5 py-1 rounded-full font-semibold ${sentResult.sheetSaved ? "bg-emerald-500/15 text-emerald-700" : "bg-amber-500/15 text-amber-800"}`}>
+                      {sentResult.sheetSaved ? "Saved to Google Sheets" : "Google Sheets: Pending Webhook"}
+                    </span>
+                  </div>
+                  {!sentResult.configured && (
+                    <p className="text-xs opacity-75 max-w-md mx-auto">
+                      Add <code>GOOGLE_SHEETS_WEBHOOK_URL</code> or free email credentials in <code>.env.local</code> / Vercel to activate live email delivery to <strong>admin@techyugam.com</strong> and Google Sheets storage.
+                    </p>
+                  )}
                   <button
                     type="button"
-                    onClick={() => setSent(false)}
+                    onClick={() => setSentResult(null)}
                     className="btn-theme-primary px-5 py-2 text-sm mt-2"
                   >
                     Send Another Message
@@ -200,6 +225,15 @@ export default function ContactPage() {
                 </div>
               ) : (
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+                  {/* Hidden spam honeypot field */}
+                  <input
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    className="hidden"
+                    aria-hidden="true"
+                    {...register("website")}
+                  />
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-bold uppercase tracking-wider mb-1.5">Your Name *</label>
