@@ -301,3 +301,22 @@ function doGet() {
     )
     .setMimeType(ContentService.MimeType.JSON);
 }
+
+/**
+ * Optional 1-click setup helper:
+ * Select "setupFoldersAndTabs" in the Apps Script toolbar and click Run
+ * to pre-create the root Drive folder, all course subfolders, and all Sheet tabs right now.
+ */
+function setupFoldersAndTabs() {
+  var root = getOrCreateFolder_(DriveApp.getRootFolder(), ROOT_DRIVE_FOLDER_NAME);
+  var categories = ["Contact Inquiries", "Karate", "Taekwondo", "Both (Dual Track)"];
+  for (var i = 0; i < categories.length; i++) {
+    getOrCreateFolder_(root, categories[i]);
+    if (categories[i] === "Contact Inquiries") {
+      getOrCreateTab_(categories[i], CONTACT_HEADERS);
+    } else {
+      getOrCreateTab_(categories[i], ADMISSION_HEADERS);
+    }
+  }
+  Logger.log("Setup complete! Root Drive Folder URL: " + root.getUrl());
+}
