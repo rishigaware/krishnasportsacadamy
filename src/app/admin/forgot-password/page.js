@@ -47,7 +47,7 @@ export default function ForgotPasswordPage() {
             <div>
               <h1 className="text-2xl font-bold">Forgot Password</h1>
               <p className="text-sm text-slate-400 mt-1">
-                Mock password recovery screen for frontend demonstration.
+                Enter your Super Admin email to receive password reset instructions.
               </p>
             </div>
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -62,7 +62,7 @@ export default function ForgotPasswordPage() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="admin-demo@krishnasportsacademy.local"
+                    autoComplete="email"
                     className="w-full rounded-lg bg-slate-950 border border-slate-700 pl-10 pr-4 py-3 text-sm text-white focus:outline-none focus:border-rose-500"
                   />
                 </div>
@@ -73,7 +73,7 @@ export default function ForgotPasswordPage() {
                 className="w-full py-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition"
               >
                 {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-                Send Reset Link (Demo)
+                Send Reset Instructions
               </button>
             </form>
           </>

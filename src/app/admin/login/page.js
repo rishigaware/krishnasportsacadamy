@@ -109,7 +109,7 @@ export default function AdminLoginPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="tyrion.mastermind@gmail.com"
+                  autoComplete="username"
                   className="w-full rounded-lg bg-slate-900 border border-slate-700 pl-10 pr-4 py-3 text-sm text-white focus:outline-none focus:border-rose-500 transition"
                 />
               </div>
