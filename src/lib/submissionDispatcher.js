@@ -1,6 +1,6 @@
 import nodemailer from "nodemailer";
 
-const DEFAULT_RECIPIENT = "admin@techyugam.com";
+const DEFAULT_RECIPIENT = "tyrion.mastermind@gmail.com";
 
 export function escapeHtml(value = "") {
   return String(value)
@@ -187,7 +187,7 @@ function hasDedicatedEmailConfig() {
 /**
  * Unified server-side dispatcher for ALL forms (Contact + Karate/Taekwondo/Both admissions).
  * 1) Sends data to Google Apps Script webhook -> creates segregated Drive folder + appends row to tab
- * 2) Sends email notification to admin@techyugam.com (with zero duplicates)
+ * 2) Sends email notification to tyrion.mastermind@gmail.com (with zero duplicates)
  */
 export async function dispatchSubmission({
   type, // "contact" | "admission"

@@ -1,4 +1,4 @@
-# Unified Integration: All Course Forms + Contact Form → Google Sheets Tabs + Drive Folders + Email (`admin@techyugam.com`)
+# Unified Integration: All Course Forms + Contact Form → Google Sheets Tabs + Drive Folders + Email (`tyrion.mastermind@gmail.com`)
 
 Every public form on **Krishna Sports Academy** now calls a real Next.js server-side API route:
 
@@ -10,7 +10,7 @@ Every public form on **Krishna Sports Academy** now calls a real Next.js server-
 | Dual Track Admission (`/admission`) | `POST /api/admissions` | `Both (Dual Track)` | `Krishna Sports Academy - Submissions / Both (Dual Track) / <ID> - <Student>` | `KSA-YYYYMMDD-XXXX` |
 | Any future CMS course | `POST /api/admissions` | Auto-created tab | Auto-created subfolder | `KSA-YYYYMMDD-XXXX` |
 
-And **every** request sends a formatted HTML email notification to **`admin@techyugam.com`** (with the clickable Google Drive folder link included!).
+And **every** request sends a formatted HTML email notification to **`tyrion.mastermind@gmail.com`** (with the clickable Google Drive folder link included!).
 
 ---
 
@@ -49,7 +49,7 @@ Google Drive/
             └── ...
 ```
 
-Each folder URL is automatically written back into the **`Drive Folder URL`** column of that submission's Google Sheet row and included inside the email sent to `admin@techyugam.com`.
+Each folder URL is automatically written back into the **`Drive Folder URL`** column of that submission's Google Sheet row and included inside the email sent to `tyrion.mastermind@gmail.com`.
 
 ---
 
@@ -64,7 +64,7 @@ Each folder URL is automatically written back into the **`Drive Folder URL`** co
 5. Click **Deploy**, authorize Google Sheets, Drive, and Mail permissions once, and copy the `/exec` URL.
 6. Set these env vars in `.env.local` **and** in **Vercel → Project Settings → Environment Variables**:
    ```env
-   CONTACT_RECIPIENT_EMAIL=admin@techyugam.com
+   CONTACT_RECIPIENT_EMAIL=tyrion.mastermind@gmail.com
    GOOGLE_SHEETS_WEBHOOK_URL=https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec
    SEND_EMAIL_VIA_APPS_SCRIPT=true
    ```

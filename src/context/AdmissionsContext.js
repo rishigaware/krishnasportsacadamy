@@ -47,7 +47,7 @@ export function AdmissionsProvider({ children }) {
     async (formData, documents = []) => {
       // Call the real Next.js backend route (/api/admissions)
       // which saves to the course's Google Sheet tab, creates a segregated Drive folder,
-      // and sends email notification to admin@techyugam.com when env vars are set.
+      // and sends email notification to tyrion.mastermind@gmail.com when env vars are set.
       const apiRes = await admissionService.submitAdmissionApplication({
         ...formData,
         documents,
@@ -68,7 +68,7 @@ export function AdmissionsProvider({ children }) {
           emailSent: Boolean(apiRes.emailSent),
           sheetSaved: Boolean(apiRes.sheetSaved),
           driveSaved: Boolean(apiRes.driveSaved),
-          recipient: apiRes.recipient || "admin@techyugam.com",
+          recipient: apiRes.recipient || "tyrion.mastermind@gmail.com",
           sheetTab: apiRes.sheetTab,
           driveFolderUrl: apiRes.driveFolderUrl || "",
         },

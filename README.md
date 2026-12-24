@@ -7,7 +7,7 @@ A modern martial arts academy website with a complete Admin Dashboard, Content M
 ```text
 .
 ├── docs/
-│   ├── CONTACT_INTEGRATION.md    # Setup guide for email (admin@techyugam.com) + Google Sheets
+│   ├── CONTACT_INTEGRATION.md    # Setup guide for email (tyrion.mastermind@gmail.com) + Google Sheets
 │   └── google-apps-script.js     # Free Google Sheets + MailApp webhook script
 ├── public/
 │   └── images/                   # Academy martial arts imagery
@@ -34,7 +34,7 @@ A modern martial arts academy website with a complete Admin Dashboard, Content M
 │   │   │   ├── profile/page.js
 │   │   │   └── change-password/page.js
 │   │   └── api/                  # Serverless Next.js Backend API Routes
-│   │       └── contact/route.js  # Sends email to admin@techyugam.com & stores in Google Sheets
+│   │       └── contact/route.js  # Sends email to tyrion.mastermind@gmail.com & stores in Google Sheets
 │   ├── components/
 │   │   ├── common/               # LogoMark, Modal, StatusBadge, DynamicIcon, SectionHeading, ImageUploadField
 │   │   ├── layout/               # PublicHeader, PublicFooter, AdminSidebar, AdminTopbar
@@ -69,7 +69,7 @@ npm run dev
 
 ## Contact Form (Email + Google Sheets)
 
-See [`docs/CONTACT_INTEGRATION.md`](./docs/CONTACT_INTEGRATION.md) for the 2-minute setup to send inquiries to **`admin@techyugam.com`** and store rows in your Google Sheet.
+See [`docs/CONTACT_INTEGRATION.md`](./docs/CONTACT_INTEGRATION.md) for the 2-minute setup to send inquiries to **`tyrion.mastermind@gmail.com`** and store rows in your Google Sheet.
 
 ## Deploying to Vercel
 

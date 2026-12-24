@@ -18,7 +18,7 @@
  *   - Google Workspace: 1,500 emails/day free
  */
 
-var RECIPIENT_EMAIL = "admin@techyugam.com";
+var RECIPIENT_EMAIL = "tyrion.mastermind@gmail.com";
 var ROOT_DRIVE_FOLDER_NAME = "Krishna Sports Academy - Submissions";
 var OPTIONAL_SHARED_SECRET = ""; // Match GOOGLE_SHEETS_WEBHOOK_SECRET if set
 
@@ -274,7 +274,7 @@ function doPost(e) {
       ]);
     }
 
-    // 3. Send email notification to admin@techyugam.com (includes clickable Drive folder link!)
+    // 3. Send email notification to tyrion.mastermind@gmail.com (includes clickable Drive folder link!)
     var emailSent = false;
     if (payload.sendEmail !== false && recipient) {
       sendNotificationEmail_(

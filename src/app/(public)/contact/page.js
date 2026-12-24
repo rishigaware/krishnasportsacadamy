@@ -222,7 +222,7 @@ export default function ContactPage() {
                   </div>
                   {!sentResult.configured && (
                     <p className="text-xs opacity-75 max-w-md mx-auto">
-                      Add <code>GOOGLE_SHEETS_WEBHOOK_URL</code> or free email credentials in <code>.env.local</code> / Vercel to activate live email delivery to <strong>admin@techyugam.com</strong> and Google Sheets storage.
+                      Add <code>GOOGLE_SHEETS_WEBHOOK_URL</code> or free email credentials in <code>.env.local</code> / Vercel to activate live email delivery to <strong>tyrion.mastermind@gmail.com</strong> and Google Sheets storage.
                     </p>
                   )}
                   <button
