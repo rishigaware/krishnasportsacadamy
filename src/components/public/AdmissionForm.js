@@ -106,7 +106,7 @@ export function AdmissionForm() {
       }));
       setDocErrors((prev) => ({ ...prev, [slot.key]: "" }));
     } catch {
-      setDocErrors((prev) => ({ ...prev, [slot.key]: "Could not generate local preview." }));
+      setDocErrors((prev) => ({ ...prev, [slot.key]: "Could not read the selected file. Please try another file." }));
     }
     e.target.value = "";
   };
@@ -472,7 +472,7 @@ export function AdmissionForm() {
                     )}
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-semibold truncate text-slate-900">{uploaded.name}</p>
-                      <p className="text-[11px] text-slate-500">{formatFileSize(uploaded.size)} • Local preview ready</p>
+                      <p className="text-[11px] text-slate-500">{formatFileSize(uploaded.size)} • Ready to upload</p>
                     </div>
                   </div>
                 ) : (
