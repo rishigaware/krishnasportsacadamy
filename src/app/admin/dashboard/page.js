@@ -33,7 +33,7 @@ import { MOCK_MONTHLY_CHART_DATA } from "@/mock/mockAdmissions";
 import { formatDate, formatDateTime } from "@/utils/formatters";
 import { exportAdmissionsToCSV } from "@/utils/csvExport";
 
-const PIE_COLORS = ["#3B82F6", "#F59E0B", "#10B981", "#F43F5E"];
+const PIE_COLORS = ["#93C5FD", "#FCD34D", "#6EE7B7", "#FDA4AF"];
 
 export default function AdminDashboardPage() {
   const { admissions, activities } = useAdmissions();
@@ -131,7 +131,7 @@ export default function AdminDashboardPage() {
 
       {/* Charts */}
       <div className="grid lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-8 bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h3 className="font-bold text-slate-900">Admissions Trend by Discipline</h3>
@@ -140,23 +140,24 @@ export default function AdminDashboardPage() {
           </div>
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={MOCK_MONTHLY_CHART_DATA}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                <XAxis dataKey="month" tick={{ fontSize: 12, fill: "#64748B" }} />
-                <YAxis tick={{ fontSize: 12, fill: "#64748B" }} />
+              <BarChart data={MOCK_MONTHLY_CHART_DATA} barGap={4}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
+                <XAxis dataKey="month" tick={{ fontSize: 12, fill: "#64748B" }} axisLine={{ stroke: "#E2E8F0" }} tickLine={false} />
+                <YAxis tick={{ fontSize: 12, fill: "#64748B" }} axisLine={false} tickLine={false} />
                 <Tooltip
-                  contentStyle={{ borderRadius: 10, border: "1px solid #E2E8F0", fontSize: 12 }}
+                  cursor={{ fill: "#F8FAFC" }}
+                  contentStyle={{ borderRadius: 12, border: "1px solid #E2E8F0", boxShadow: "0 8px 24px rgba(15,23,42,0.08)", fontSize: 12 }}
                 />
-                <Legend wrapperStyle={{ fontSize: 12 }} />
-                <Bar dataKey="Karate" fill="#C81E2E" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="Taekwondo" fill="#1E293B" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="Both" fill="#D97706" radius={[4, 4, 0, 0]} />
+                <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
+                <Bar dataKey="Karate" fill="#FDA4AF" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="Taekwondo" fill="#93C5FD" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="Both" fill="#FCD34D" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        <div className="lg:col-span-4 bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col">
+        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm flex flex-col">
           <h3 className="font-bold text-slate-900">Application Status Mix</h3>
           <p className="text-xs text-slate-500 mb-2">Live breakdown from current records</p>
           <div className="h-64 w-full flex-1">
@@ -168,15 +169,19 @@ export default function AdminDashboardPage() {
                   nameKey="name"
                   cx="50%"
                   cy="50%"
-                  innerRadius={52}
-                  outerRadius={82}
+                  innerRadius={54}
+                  outerRadius={84}
                   paddingAngle={4}
+                  stroke="#FFFFFF"
+                  strokeWidth={2}
                 >
                   {pieData.map((entry, index) => (
                     <Cell key={entry.name} fill={PIE_COLORS[index % PIE_COLORS.length]} />
                   ))}
                 </Pie>
-                <Tooltip contentStyle={{ borderRadius: 8, fontSize: 12 }} />
+                <Tooltip
+                  contentStyle={{ borderRadius: 12, border: "1px solid #E2E8F0", boxShadow: "0 8px 24px rgba(15,23,42,0.08)", fontSize: 12 }}
+                />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
               </PieChart>
             </ResponsiveContainer>
