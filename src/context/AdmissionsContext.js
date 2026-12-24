@@ -45,23 +45,41 @@ export function AdmissionsProvider({ children }) {
 
   const submitAdmission = useCallback(
     async (formData, documents = []) => {
-      await new Promise((r) => setTimeout(r, 850));
+      // Call the real Next.js backend route (/api/admissions)
+      // which saves to the course's Google Sheet tab, creates a segregated Drive folder,
+      // and sends email notification to admin@techyugam.com when env vars are set.
+      const apiRes = await admissionService.submitAdmissionApplication({
+        ...formData,
+        documents,
+      });
+
       const newRecord = {
         id: generateId("adm"),
-        applicationId: generateApplicationId(),
+        applicationId: apiRes.id || generateApplicationId(),
         ...formData,
         status: "New",
-        submittedAt: new Date().toISOString(),
+        submittedAt: apiRes.submittedAt || new Date().toISOString(),
         internalNotes: "",
         documents,
+        sheetTab: apiRes.sheetTab,
+        driveFolderUrl: apiRes.driveFolderUrl || "",
+        delivery: {
+          configured: Boolean(apiRes.configured),
+          emailSent: Boolean(apiRes.emailSent),
+          sheetSaved: Boolean(apiRes.sheetSaved),
+          driveSaved: Boolean(apiRes.driveSaved),
+          recipient: apiRes.recipient || "admin@techyugam.com",
+          sheetTab: apiRes.sheetTab,
+          driveFolderUrl: apiRes.driveFolderUrl || "",
+        },
       };
       const next = [newRecord, ...admissions];
       setAdmissions(next);
       await admissionService.saveAll(next);
       await pushActivity({
         type: "admission",
-        title: "New admission submitted",
-        detail: `${newRecord.studentName} applied for ${newRecord.course} (${newRecord.applicationId})`,
+        title: `New ${newRecord.course} admission submitted`,
+        detail: `${newRecord.studentName} applied for ${newRecord.course} (${newRecord.applicationId}) -> Tab: ${apiRes.sheetTab || newRecord.course}`,
       });
       return newRecord;
     },

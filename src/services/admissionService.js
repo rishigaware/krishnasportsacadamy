@@ -72,6 +72,17 @@ export const admissionService = {
     return data;
   },
 
+  async submitAdmissionApplication(payload) {
+    const { data } = await apiClient.post("/api/admissions", payload, {
+      baseURL: "",
+      timeout: 30000,
+    });
+    if (!data?.ok) {
+      throw new Error(data?.error || "Could not submit admission application.");
+    }
+    return data;
+  },
+
   async resetDemoData() {
     storageService.remove(APP_CONFIG.storageKeys.admissions);
     storageService.remove(APP_CONFIG.storageKeys.activities);

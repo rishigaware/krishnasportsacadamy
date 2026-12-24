@@ -126,7 +126,27 @@ export function AdmissionForm() {
       const uploadedDocs = Object.values(docs);
       const record = await submitAdmission(data, uploadedDocs);
       setSubmittedRecord(record);
-      showToast(`Application ${record.applicationId} submitted (demo mode).`, "success");
+      if (record.delivery?.emailSent && record.delivery?.sheetSaved) {
+        showToast(
+          `Application ${record.applicationId} saved to "${record.delivery.sheetTab}" tab & emailed!`,
+          "success"
+        );
+      } else if (record.delivery?.sheetSaved) {
+        showToast(
+          `Application ${record.applicationId} saved to "${record.delivery.sheetTab}" tab!`,
+          "success"
+        );
+      } else if (record.delivery?.emailSent) {
+        showToast(
+          `Application ${record.applicationId} emailed successfully!`,
+          "success"
+        );
+      } else {
+        showToast(
+          `Application ${record.applicationId} logged (configure webhook/env vars for live Google Sheets & email).`,
+          "info"
+        );
+      }
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       showToast(err.message || "Submission failed.", "error");
@@ -143,14 +163,33 @@ export function AdmissionForm() {
         </div>
         <div className="space-y-2">
           <p className="text-xs font-bold uppercase tracking-[0.2em]" style={{ color: "var(--theme-primary)" }}>
-            Demo Application Received
+            {submittedRecord.delivery?.configured ? "Application Submitted" : "Application Logged (Setup Required)"}
           </p>
           <h2 className="font-display-theme uppercase text-3xl sm:text-4xl font-bold">
             Welcome, {submittedRecord.studentName}!
           </h2>
           <p className="opacity-80">
-            Your inquiry for <strong>{submittedRecord.course}</strong> has been logged in the frontend demo admission system.
+            Your application for <strong>{submittedRecord.course}</strong> has been processed via <code>/api/admissions</code>.
           </p>
+        </div>
+
+        <div className="flex flex-wrap justify-center gap-2 text-xs">
+          <span className={`px-2.5 py-1 rounded-full font-semibold ${submittedRecord.delivery?.emailSent ? "bg-emerald-500/15 text-emerald-700" : "bg-amber-500/15 text-amber-800"}`}>
+            {submittedRecord.delivery?.emailSent ? `Email Sent (${submittedRecord.delivery.recipient})` : "Email: Pending Env Setup"}
+          </span>
+          <span className={`px-2.5 py-1 rounded-full font-semibold ${submittedRecord.delivery?.sheetSaved ? "bg-emerald-500/15 text-emerald-700" : "bg-amber-500/15 text-amber-800"}`}>
+            {submittedRecord.delivery?.sheetSaved ? `Saved to Tab: ${submittedRecord.delivery.sheetTab}` : `Sheet Tab (${submittedRecord.sheetTab || submittedRecord.course}): Pending Webhook`}
+          </span>
+          {submittedRecord.driveFolderUrl && (
+            <a
+              href={submittedRecord.driveFolderUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-2.5 py-1 rounded-full font-semibold bg-sky-500/15 text-sky-700 hover:underline"
+            >
+              Open Google Drive Folder
+            </a>
+          )}
         </div>
 
         <div
@@ -158,7 +197,7 @@ export function AdmissionForm() {
           style={{ backgroundColor: "var(--theme-surface-alt)", borderColor: "var(--theme-border)" }}
         >
           <div className="flex justify-between gap-2">
-            <span className="opacity-70">Mock Application ID</span>
+            <span className="opacity-70">Unique Application ID</span>
             <span className="font-mono font-bold text-base" style={{ color: "var(--theme-primary)" }}>
               {submittedRecord.applicationId}
             </span>
@@ -180,7 +219,7 @@ export function AdmissionForm() {
         <div className="flex items-start gap-2.5 text-left p-4 rounded-theme bg-amber-500/10 border border-amber-500/25 text-xs text-amber-800 dark:text-amber-300">
           <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
           <span>
-            <strong>Local Preview Notice:</strong> Selected documents were previewed locally in your browser only and were <em>not</em> uploaded to any server or saved into localStorage. Only safe form metadata is stored for this demo.
+            <strong>Storage Notice:</strong> Selected documents are never saved inside browser <code>localStorage</code>. When the Google Sheets/Drive webhook is configured, files are stored securely inside this student&apos;s segregated Google Drive folder; otherwise they remain local browser previews only.
           </span>
         </div>
 
@@ -210,13 +249,22 @@ export function AdmissionForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-8" noValidate>
+      {/* Hidden spam honeypot field */}
+      <input
+        type="text"
+        tabIndex={-1}
+        autoComplete="off"
+        className="hidden"
+        aria-hidden="true"
+        {...register("website")}
+      />
       {/* Transparency Banner */}
       <div className="flex items-start gap-3 p-4 rounded-theme border border-amber-500/30 bg-amber-500/10 text-xs sm:text-sm">
         <ShieldAlert className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
         <div>
-          <strong className="text-amber-900">Frontend Demo Notice:</strong>{" "}
+          <strong className="text-amber-900">Document &amp; Privacy Notice:</strong>{" "}
           <span className="text-amber-800">
-            This form uses mock submission. Uploaded documents are validated and previewed <strong>locally in your browser only</strong> until a real backend server is connected—please do not attach sensitive real identity documents.
+            This form submits through <code>/api/admissions</code> into its dedicated course tab in Google Sheets, creates a unique Google Drive folder, and emails the academy once the webhook env vars are configured. Documents are never saved in browser <code>localStorage</code>.
           </span>
         </div>
       </div>

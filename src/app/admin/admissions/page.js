@@ -13,6 +13,7 @@ import {
   FileText,
   Save,
   RotateCcw,
+  ExternalLink,
 } from "lucide-react";
 import { useAdmissions, useToast } from "@/hooks";
 import { ADMISSION_STATUSES } from "@/config/appConfig";
@@ -298,6 +299,24 @@ function AdmissionsManagerContent() {
             </div>
 
             {/* Student Details Grid */}
+            {(activeRecord.sheetTab || activeRecord.driveFolderUrl) && (
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-lg bg-sky-50 border border-sky-200 text-xs text-sky-900">
+                <span>
+                  <strong>Google Sheet Tab:</strong> {activeRecord.sheetTab || activeRecord.course}
+                </span>
+                {activeRecord.driveFolderUrl && (
+                  <a
+                    href={activeRecord.driveFolderUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 font-semibold text-sky-700 hover:underline"
+                  >
+                    Open Segregated Drive Folder <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )}
+              </div>
+            )}
+
             <div className="grid sm:grid-cols-2 gap-4 text-sm">
               {[
                 { label: "Course", value: activeRecord.course },

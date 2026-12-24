@@ -207,8 +207,18 @@ export default function ContactPage() {
                       {sentResult.emailSent ? `Email Sent (${sentResult.recipient})` : "Email: Pending Env Setup"}
                     </span>
                     <span className={`px-2.5 py-1 rounded-full font-semibold ${sentResult.sheetSaved ? "bg-emerald-500/15 text-emerald-700" : "bg-amber-500/15 text-amber-800"}`}>
-                      {sentResult.sheetSaved ? "Saved to Google Sheets" : "Google Sheets: Pending Webhook"}
+                      {sentResult.sheetSaved ? `Saved to Tab: ${sentResult.sheetTab}` : "Google Sheets: Pending Webhook"}
                     </span>
+                    {sentResult.driveFolderUrl && (
+                      <a
+                        href={sentResult.driveFolderUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-2.5 py-1 rounded-full font-semibold bg-sky-500/15 text-sky-700 hover:underline"
+                      >
+                        Drive Folder Created
+                      </a>
+                    )}
                   </div>
                   {!sentResult.configured && (
                     <p className="text-xs opacity-75 max-w-md mx-auto">
